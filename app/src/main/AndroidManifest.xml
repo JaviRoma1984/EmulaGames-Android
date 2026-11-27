@@ -8,6 +8,12 @@
     <!-- Vibracion corta al pulsar los botones de la pantalla. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- «Enviar a la tele»: mandar la imagen del juego por la red wifi a la app de la tele y buscarla en la red.
+         Sin esto la app no usa internet; con esto solo habla con la tele que elijas, en tu red local. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

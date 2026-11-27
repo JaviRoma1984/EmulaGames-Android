@@ -2,6 +2,7 @@ package com.emulajuegos.app.player
 
 import android.graphics.Bitmap
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.PixelCopy
@@ -19,6 +20,8 @@ import com.emulajuegos.app.data.Game
 import com.emulajuegos.app.data.SaveSlotStore
 import com.emulajuegos.app.data.ScreenFilter
 import com.emulajuegos.app.data.Settings
+import com.emulajuegos.app.tv.TvSender
+import com.emulajuegos.app.tv.TvTarget
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import com.swordfish.libretrodroid.ShaderConfig
@@ -117,6 +120,27 @@ class EmulatorSession(
         collectEvents()
     }
 
+    // ---- envio de la imagen a la tele (wifi) ----
+    // Las copias de pantalla se piden desde un hilo propio, para no cargar el principal ~30 veces por segundo.
+    private val copyThread = HandlerThread("emulanintendo-copia").apply { start() }
+    private val copyHandler = Handler(copyThread.looper)
+
+    /** Manda la pantalla del juego a la app de la tele; ver [TvSender]. */
+    val tv = TvSender(
+        scope = activity.lifecycleScope,
+        title = game.title,
+        consoleId = console.id,
+        viewSize = { if (retroView.width > 0 && retroView.height > 0) retroView.width to retroView.height else null },
+        grab = ::grabFrame,
+    )
+
+    /** La última tele a la que se envió el juego (para ofrecerla otra vez). */
+    val lastTv: TvTarget? get() = TvTarget.fromPref(settings.lastTv)
+
+    fun rememberTv(target: TvTarget) {
+        settings.lastTv = target.toPref()
+    }
+
     private fun buildVariables(): Array<Variable> {
         val list = console.coreOptions.map { (k, v) -> Variable(k, v) }.toMutableList()
         if (console.id == Consoles.GB.id) {
@@ -165,6 +189,8 @@ class EmulatorSession(
 
     fun release() {
         destroyed = true
+        tv.stop()
+        copyThread.quitSafely()
         flusher?.cancel()
         registry.currentState = Lifecycle.State.DESTROYED
     }
@@ -228,6 +254,25 @@ class EmulatorSession(
             }, Handler(Looper.getMainLooper()))
         } catch (e: Exception) {
             if (cont.isActive) cont.resume(null)
+        }
+    }
+
+    /**
+     * Copia la pantalla del juego en [dest] (para mandarla a la tele). Devuelve false si ahora no se
+     * puede: el juego no ha arrancado, la app esta en segundo plano...
+     */
+    suspend fun grabFrame(dest: Bitmap): Boolean = suspendCancellableCoroutine { cont ->
+        val v = retroView
+        if (!ready || destroyed || !activityResumed || v.width <= 0 || v.height <= 0) {
+            cont.resume(false)
+            return@suspendCancellableCoroutine
+        }
+        try {
+            PixelCopy.request(v, dest, { result ->
+                if (cont.isActive) cont.resume(result == PixelCopy.SUCCESS)
+            }, copyHandler)
+        } catch (e: Exception) {
+            if (cont.isActive) cont.resume(false)
         }
     }
 

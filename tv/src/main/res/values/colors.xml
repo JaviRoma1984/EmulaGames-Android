@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Los mismos del icono de la app del movil. -->
+    <color name="icono_fondo_a">#FF4B2BD6</color>
+    <color name="icono_fondo_b">#FF12142B</color>
+</resources>

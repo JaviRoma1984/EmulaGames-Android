@@ -21,3 +21,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "EmulaNintendo-Android"
 include(":app")
+// Protocolo compartido entre el movil (emisor) y la app de la tele (receptor).
+include(":tvlink")
+// App para la tele (Android TV / Google TV): recibe el juego por wifi y lo ensena a pantalla completa.
+include(":tv")

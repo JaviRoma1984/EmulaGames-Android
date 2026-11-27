@@ -37,6 +37,11 @@ class Settings(context: Context) {
         get() = ScreenFilter.fromId(p.getString("filtro", null))
         set(v) = p.edit().putString("filtro", v.id).apply()
 
+    /** Última tele a la que se mandó el juego («nombre», IP y puerto), para ofrecerla otra vez. */
+    var lastTv: String?
+        get() = p.getString("tele", null)
+        set(v) = p.edit().putString("tele", v).apply()
+
     fun palette(console: ConsoleDef): String =
         p.getString("paleta_${console.id}", null) ?: GbPalettes.DEFAULT
 

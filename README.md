@@ -43,6 +43,20 @@ en «Game Boy Advance».
 > Usa solo copias de juegos que tengas en propiedad. La app no trae ni descarga ningún juego
 > comercial; solo incluye unas demos propias (ver abajo).
 
+## Enviar el juego a la tele (Android TV / Google TV)
+
+Desde un juego: menú ⋮ → **«Enviar a la tele»**. La app busca por wifi las teles que tengan abierta la
+app **EmulaNintendo TV** (módulo `tv`) y les manda la imagen del juego (~30 fotogramas por segundo, JPEG por
+TCP, puerto 38650). Los mandos siguen en el móvil y **el sonido sigue saliendo por el móvil**. Si la tele no
+aparece en la lista, se escribe su dirección IP (la enseña la pantalla de espera de la app de la tele).
+
+Instalar la app en una Xiaomi Mi Box / Android TV (una sola vez): en la tele, Ajustes → Preferencias del
+dispositivo → Acerca de → pulsar 7 veces «Compilación»; luego Opciones para desarrolladores → Depuración
+USB. Desde el PC: `adb connect <IP de la tele>:5555` y
+`adb install tv/build/outputs/apk/debug/tv-debug.apk` (la tele pide permitir la conexión). Después se abre
+desde la lista de apps de la tele. El protocolo está en `tvlink/` y hay herramientas de prueba sin tele en
+`tools/tele_receptor_prueba.py` (hace de tele en el PC) y `tools/tele_emisor_prueba.py` (hace de móvil).
+
 ## Cómo está hecha
 
 | Pieza | Qué es |
@@ -117,3 +131,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | 🟡 |
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | 🟡 (probado por mí en el móvil) |
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | 🟡 (probado por mí en el móvil: menú con la carpeta elegida y sin elegir, aviso de consola bloqueada con «Elegir», abrir carpeta y selector del sistema) |
+| F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí solo en un emulador: búsqueda automática, envío y pantalla de la tele; falta probarlo en tu móvil y en tu Mi Box) |

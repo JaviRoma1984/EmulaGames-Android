@@ -11,3 +11,6 @@
 *.aab
 # Pruebas: capturas y ficheros temporales del movil
 /pruebas/
+
+# Carpetas de compilacion de todos los modulos (app, tv, tvlink)
+build/

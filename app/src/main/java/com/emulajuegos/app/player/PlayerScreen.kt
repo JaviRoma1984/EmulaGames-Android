@@ -34,6 +34,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.MoreVert
@@ -121,18 +123,23 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
     var exitThumb by remember { mutableStateOf<Bitmap?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var showDisplay by remember { mutableStateOf(false) }
+    var showTv by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     // Con cualquier menu, hoja o aviso abierto el juego queda en pausa.
     val overlayOpen = sheet != null || menuOpen || confirmExit || exiting || confirmReset ||
-        showDisplay || overwrite != null
+        showDisplay || showTv || overwrite != null
     LaunchedEffect(overlayOpen) { session.applyUserPaused(overlayOpen) }
     LaunchedEffect(message) {
         if (message != null) {
             delay(2400)
             message = null
         }
+    }
+    // Si el envio a la tele falla con el dialogo cerrado, se avisa con el mensajito de arriba.
+    LaunchedEffect(session.tv.error) {
+        session.tv.error?.let { message = it }
     }
 
     /** Pide salir: primero se hace una captura (con el juego aun en marcha) para el autoguardado. */
@@ -171,6 +178,18 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
                     text = { Text("Imagen y colores") },
                     leadingIcon = { Icon(Icons.Rounded.Palette, null) },
                     onClick = { menuOpen = false; showDisplay = true },
+                    colors = menuColors(),
+                )
+                DropdownMenuItem(
+                    text = { Text(if (session.tv.active) "Enviando a la tele…" else "Enviar a la tele") },
+                    leadingIcon = {
+                        Icon(
+                            if (session.tv.active) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                            null,
+                            tint = if (session.tv.active) Pal.Good else Pal.TextDim,
+                        )
+                    },
+                    onClick = { menuOpen = false; showTv = true },
                     colors = menuColors(),
                 )
                 DropdownMenuItem(
@@ -382,6 +401,25 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
     }
 
     if (showDisplay) DisplayDialog(session, onDismiss = { showDisplay = false })
+
+    if (showTv) {
+        TvDialog(
+            sender = session.tv,
+            lastTv = session.lastTv,
+            onConnect = { target ->
+                session.rememberTv(target)
+                session.tv.start(target)
+                showTv = false
+                message = "Enviando a «${target.name}»"
+            },
+            onStop = {
+                session.tv.stop()
+                showTv = false
+                message = "Envío a la tele parado"
+            },
+            onDismiss = { showTv = false },
+        )
+    }
 
     session.errorCode?.let { code ->
         AlertDialog(
