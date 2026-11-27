@@ -313,8 +313,6 @@ private fun SettingsMenu(
 @Composable
 private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height: Dp, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
-    // El dibujo de la consola crece un poco con la tarjeta (de 56 a 80 dp).
-    val glyphSize = (height * 0.46f).coerceIn(56.dp, 80.dp)
     Box(
         Modifier
             .fillMaxWidth()
@@ -332,7 +330,8 @@ private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ConsoleGlyph(console, Modifier.size(glyphSize), dim = locked)
+            // 72 dp fijos: con mas, el texto de «Game Boy Color» ya no cabe entero.
+            ConsoleGlyph(console, Modifier.size(72.dp), dim = locked)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(

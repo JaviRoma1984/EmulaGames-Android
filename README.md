@@ -116,4 +116,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | 🟡 (Mario vs. Donkey Kong arranca y se ve; faltan los botones L/R en juego) |
 | F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | 🟡 |
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | 🟡 (probado por mí en el móvil) |
-| F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | 🟡 (compilado y con los tests pasados; falta instalarlo y verlo en el móvil) |
+| F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | 🟡 (probado por mí en el móvil: menú con la carpeta elegida y sin elegir, aviso de consola bloqueada con «Elegir», abrir carpeta y selector del sistema) |
