@@ -17,10 +17,6 @@
     <path
         android:fillColor="#9BBC0F"
         android:pathData="M43,32 H65 V49 H43 Z" />
-    <!-- pelota -->
-    <path
-        android:fillColor="#0F380F"
-        android:pathData="M51,40.5 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
     <!-- cruceta -->
     <path
         android:fillColor="#2A2E45"
