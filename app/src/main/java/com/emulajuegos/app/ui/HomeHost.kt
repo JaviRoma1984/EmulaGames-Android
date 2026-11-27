@@ -127,6 +127,17 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
                 onBack = { selectedId = null },
                 onPlay = onPlay,
                 onOpenFolder = ::openFolder,
+                onToggleFavorite = { g ->
+                    val nowFavorite = library.toggleFavorite(g.id)
+                    refresh++
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar(
+                            if (nowFavorite) "«${g.title}» es ahora favorito: sube al principio"
+                            else "«${g.title}» ya no es favorito: vuelve a su sitio",
+                        )
+                    }
+                },
                 onDelete = { g ->
                     library.delete(g)
                     refresh++

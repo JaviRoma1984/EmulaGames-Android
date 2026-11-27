@@ -16,6 +16,8 @@ data class Game(
     val isDemo: Boolean,
     /** Milisegundos de la ultima vez que se jugo, o null si nunca. */
     val lastPlayed: Long?,
+    /** Marcado como favorito (mantener pulsado 3 s): sale el primero de la lista. */
+    val favorite: Boolean = false,
     /** Si el juego esta en la biblioteca interna de la app (las demos propias). */
     val file: File?,
     /** Si el juego esta en la carpeta que eligio el usuario. */
@@ -24,6 +26,13 @@ data class Game(
 ) {
     val isLinked: Boolean get() = uri != null
 }
+
+/**
+ * Orden de las listas: primero los favoritos y despues el resto; dentro de cada grupo, por orden
+ * alfabetico del titulo. Al quitar un favorito vuelve solo a su sitio alfabetico.
+ */
+fun orderGames(games: List<Game>): List<Game> =
+    games.sortedWith(compareByDescending<Game> { it.favorite }.thenBy { it.title.lowercase() })
 
 /** Todo lo que hay ahora mismo: los juegos (ya repartidos por consola) y lo que sobra de la carpeta. */
 data class LibrarySnapshot(
@@ -60,6 +69,10 @@ class GameLibrary(private val context: Context) {
     var last: LibrarySnapshot = LibrarySnapshot.Empty
         private set
 
+    /** Ids de los juegos favoritos, leidos al empezar cada lectura de la biblioteca. */
+    @Volatile
+    private var favorites: Set<String> = emptySet()
+
     private class DemoRom(val console: ConsoleDef, val asset: String, val fileName: String)
 
     companion object {
@@ -94,6 +107,7 @@ class GameLibrary(private val context: Context) {
 
     /** Lee las dos fuentes y reparte los juegos por consola. Puede tardar: llamar fuera del hilo principal. */
     fun scan(): LibrarySnapshot {
+        favorites = prefs.getStringSet("favoritos", emptySet())?.toSet() ?: emptySet()
         val byId = LinkedHashMap<String, Game>()
 
         // 1) Biblioteca interna.
@@ -123,7 +137,7 @@ class GameLibrary(private val context: Context) {
         }
 
         val snapshot = LibrarySnapshot(
-            games = byId.values.sortedBy { it.title.lowercase() },
+            games = orderGames(byId.values.toList()),
             unknownFiles = unknown,
             foundInFolder = found,
             folderReadable = readable,
@@ -164,12 +178,29 @@ class GameLibrary(private val context: Context) {
         prefs.edit().putLong(playedKey(game.id), System.currentTimeMillis()).apply()
     }
 
+    /** Marca o desmarca un juego como favorito. Devuelve si ha quedado como favorito. */
+    fun toggleFavorite(gameId: String): Boolean {
+        val current = prefs.getStringSet("favoritos", emptySet())?.toMutableSet() ?: mutableSetOf()
+        val nowFavorite = if (gameId in current) {
+            current.remove(gameId)
+            false
+        } else {
+            current.add(gameId)
+            true
+        }
+        prefs.edit().putStringSet("favoritos", current).apply()
+        return nowFavorite
+    }
+
     /** Borra un juego de la biblioteca interna y sus partidas. Los de la carpeta elegida no se tocan. */
     fun delete(game: Game) {
         val internal = game.file ?: return
         internal.delete()
         SaveSlotStore.deleteAllFor(context, game.id)
         val editor = prefs.edit().remove(playedKey(game.id))
+        prefs.getStringSet("favoritos", emptySet())?.let { favs ->
+            if (game.id in favs) editor.putStringSet("favoritos", favs.toMutableSet().apply { remove(game.id) })
+        }
         if (game.isDemo) editor.putBoolean("demo_eliminada_${game.console.id}", true)
         editor.apply()
     }
@@ -195,6 +226,7 @@ class GameLibrary(private val context: Context) {
             sizeBytes = file.length(),
             isDemo = file.name.startsWith(DEMO_PREFIX),
             lastPlayed = playedAt(id),
+            favorite = id in favorites,
             file = file,
             uri = null,
             modified = file.lastModified(),
@@ -211,6 +243,7 @@ class GameLibrary(private val context: Context) {
             sizeBytes = rom.size,
             isDemo = false,
             lastPlayed = playedAt(id),
+            favorite = id in favorites,
             file = null,
             uri = rom.uri,
             modified = rom.modified,

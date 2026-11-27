@@ -16,6 +16,9 @@ y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    (y sus subcarpetas) y reparte sola los juegos por la extensión del archivo: `.gb` en Game Boy,
    `.gbc` en Game Boy Color y `.gba` en Game Boy Advance. Lo que no es de Game Boy se ignora.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
+   **Favoritos:** manteniendo pulsado un juego **3 segundos** se marca como favorito (una barra va
+   llenando la fila mientras cuenta y vibra al llegar): pasa al principio de la lista, con una
+   estrella. Repitiéndolo se quita y vuelve a su sitio por orden alfabético.
 3. **Juega** con la pantalla arriba (el marco ocupa casi todo el ancho del teléfono) y los mandos
    debajo, colocados como en la consola original: cruceta a la izquierda, A y B a la derecha, Select y
    Start abajo (en la Advance, además, L y R arriba).
@@ -103,3 +106,5 @@ usuario** en su móvil; 🟡 = hecho y probado por mí, pendiente de su visto bu
 | F7 | Probar con juegos reales de Game Boy | 🟡 (Bomberman GB y la demo, probados por mí) |
 | F8 | Probar con juegos reales de Game Boy Color | ⬜ |
 | F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | 🟡 (Mario vs. Donkey Kong arranca y se ve; faltan los botones L/R en juego) |
+| F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | 🟡 |
+| F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | 🟡 (probado por mí en el móvil) |

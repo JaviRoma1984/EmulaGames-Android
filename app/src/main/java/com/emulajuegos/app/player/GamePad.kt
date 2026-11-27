@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.IntSize
 import com.emulajuegos.app.data.PadStyle
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -55,22 +56,27 @@ private class PadGeometry(val style: PadStyle, val w: Float, val h: Float) {
     private val gba = style == PadStyle.GAMEBOY_ADVANCE
     private val s = min(w, h * 1.05f)
 
-    val dpadC = Offset(w * 0.27f, h * if (gba) 0.52f else 0.42f)
-    val dpadR = s * 0.19f
+    // Los tamanos van limitados tambien por el ancho para que nada se salga de la pantalla.
+    val dpadR = min(s * 0.225f, w * 0.215f)
     val armW = dpadR * 0.66f
+    val btnR = min(s * 0.105f, w * 0.10f)
 
-    val btnR = s * 0.088f
-    val aC = Offset(w * 0.83f, h * if (gba) 0.45f else 0.35f)
-    val bC = Offset(w * 0.64f, h * if (gba) 0.58f else 0.48f)
+    // Cruceta a la izquierda (algo separada del borde)...
+    val dpadC = Offset(max(w * 0.215f, dpadR + w * 0.04f), h * if (gba) 0.53f else 0.43f)
 
-    val selC = Offset(w * 0.40f, h * if (gba) 0.88f else 0.86f)
-    val staC = Offset(w * 0.60f, h * if (gba) 0.88f else 0.86f)
-    val pill = Size(s * 0.19f, s * 0.062f)
+    // ...y A/B hacia el lado derecho (con un margen amplio al borde), con B abajo a la izquierda de
+    // A (en diagonal, como la consola). Asi queda un hueco claro entre la cruceta y el boton B.
+    val aC = Offset(w - btnR - w * 0.09f, h * if (gba) 0.45f else 0.36f)
+    val bC = Offset(aC.x - btnR * 2.3f, aC.y + btnR * 1.45f)
+
+    val selC = Offset(w * 0.385f, h * if (gba) 0.89f else 0.87f)
+    val staC = Offset(w * 0.615f, h * if (gba) 0.89f else 0.87f)
+    val pill = Size(min(s * 0.22f, w * 0.27f), min(s * 0.07f, w * 0.085f))
     val pillAngle = -25f
 
-    val shoulder = Size(w * 0.32f, h * 0.10f)
-    val lC = Offset(w * 0.21f, h * 0.075f)
-    val rC = Offset(w * 0.79f, h * 0.075f)
+    val shoulder = Size(w * 0.36f, h * 0.11f)
+    val lC = Offset(w * 0.22f, h * 0.08f)
+    val rC = Offset(w * 0.78f, h * 0.08f)
 
     /** Que botones estan bajo un dedo en [p]. Puede ser mas de uno (diagonales de la cruceta). */
     fun hit(p: Offset): Set<PadButton> {
