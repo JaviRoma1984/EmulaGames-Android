@@ -108,7 +108,7 @@ usuario** en su móvil; 🟡 = hecho y probado por mí, pendiente de su visto bu
 | F5 | Guardar / Cargar en 3 ranuras (+ autoguardado y pila del cartucho) | 🟡 |
 | F6 | Abrir la carpeta de juegos en el explorador de archivos | 🟡 |
 | F7 | Probar con juegos reales de Game Boy | 🟡 (Bomberman GB y la demo, probados por mí) |
-| F8 | Probar con juegos reales de Game Boy Color | ⬜ |
+| F8 | Probar con juegos reales de Game Boy Color | 🟡 (Pokémon Yellow arranca y se ve la intro, probado por mí; faltan los controles en juego) |
 | F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | 🟡 (Mario vs. Donkey Kong arranca y se ve; faltan los botones L/R en juego) |
 | F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | 🟡 |
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | 🟡 (probado por mí en el móvil) |
