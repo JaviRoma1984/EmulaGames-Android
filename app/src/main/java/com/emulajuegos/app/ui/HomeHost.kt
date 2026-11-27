@@ -1,0 +1,166 @@
+package com.emulajuegos.app.ui
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.emulajuegos.app.data.Consoles
+import com.emulajuegos.app.data.FolderOpener
+import com.emulajuegos.app.data.Game
+import com.emulajuegos.app.data.GameLibrary
+import com.emulajuegos.app.data.LibrarySnapshot
+import com.emulajuegos.app.ui.theme.Pal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Navegación de la pantalla principal: consolas (y la carpeta de juegos) -> lista de juegos de
+ * esa consola. Los juegos salen de la carpeta que el usuario elige aquí, repartidos solos por
+ * su extensión (.gb, .gbc, .gba).
+ */
+@Composable
+fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
+    val context = LocalContext.current
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var snapshot by remember { mutableStateOf<LibrarySnapshot>(library.last) }
+    var folderHelp by remember { mutableStateOf<String?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // Cada vez que se vuelve a la app (o se pide) se vuelve a leer la carpeta: puede haber juegos
+    // nuevos copiados desde el ordenador, o haber cambiado las fechas de «jugado».
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    LaunchedEffect(refresh) {
+        snapshot = withContext(Dispatchers.IO) { library.scan() }
+    }
+
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            library.folder.link(uri)
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { library.scan() }
+                snapshot = result
+                val message = when {
+                    !result.folderReadable -> "No se pudo leer la carpeta elegida"
+                    result.foundInFolder == 0 -> "Carpeta elegida, pero no hay juegos .gb, .gbc ni .gba dentro"
+                    else -> "Carpeta enlazada: ${result.foundInFolder} juegos reconocidos"
+                }
+                snackbar.showSnackbar(message, duration = SnackbarDuration.Long)
+            }
+        }
+    }
+
+    fun pickFolder() = folderPicker.launch(initialFolderHint(context))
+
+    fun openFolder() {
+        val tree = library.folder.uri
+        if (tree == null) {
+            pickFolder()
+        } else if (!FolderOpener.openTree(context, tree)) {
+            folderHelp = library.folder.name ?: "la carpeta que elegiste"
+        }
+    }
+
+    // Sin carpeta de juegos seleccionada (y legible) los emuladores estan bloqueados.
+    val unlocked = library.folder.isLinked && snapshot.folderReadable
+    val console = selectedId?.takeIf { unlocked }?.let { Consoles.byId(it) }
+    BackHandler(enabled = console != null) { selectedId = null }
+
+    AnimatedContent(
+        targetState = console,
+        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
+        label = "pantallas",
+    ) { c ->
+        if (c == null) {
+            ConsoleListScreen(
+                counts = Consoles.all.associate { it.id to snapshot.of(it).size },
+                folder = FolderCardState(
+                    linked = library.folder.isLinked,
+                    name = library.folder.name,
+                    readable = snapshot.folderReadable,
+                    found = snapshot.foundInFolder,
+                    unknown = snapshot.unknownFiles.size,
+                ),
+                snackbar = snackbar,
+                onOpen = { selectedId = it.id },
+                onLockedTap = {
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar("Primero selecciona tu carpeta de juegos")
+                    }
+                },
+                onPickFolder = ::pickFolder,
+                onOpenFolder = ::openFolder,
+            )
+        } else {
+            GameListScreen(
+                console = c,
+                games = snapshot.of(c),
+                folderLinked = library.folder.isLinked,
+                snackbar = snackbar,
+                onBack = { selectedId = null },
+                onPlay = onPlay,
+                onOpenFolder = ::openFolder,
+                onDelete = { g ->
+                    library.delete(g)
+                    refresh++
+                },
+            )
+        }
+    }
+
+    folderHelp?.let { name ->
+        AlertDialog(
+            onDismissRequest = { folderHelp = null },
+            containerColor = Pal.SurfaceHigh,
+            title = { Text("No se pudo abrir el explorador") },
+            text = {
+                Text(
+                    "Tu teléfono no abre la carpeta directamente. Ábrela tú desde la app de archivos: " +
+                        "es la carpeta «$name».",
+                )
+            },
+            confirmButton = { TextButton(onClick = { folderHelp = null }) { Text("Entendido") } },
+        )
+    }
+}
+
+/**
+ * Si el teléfono tiene tarjeta de memoria, el selector de carpetas se abre ya en la carpeta
+ * «JuegosNintendo» de la tarjeta (es solo una pista de dónde empezar; se puede elegir cualquier otra).
+ */
+private fun initialFolderHint(context: Context): Uri? {
+    val card = context.getExternalFilesDirs(null).drop(1)
+        .mapNotNull { it?.absolutePath }
+        .firstOrNull { it.startsWith("/storage/") }
+        ?.removePrefix("/storage/")
+        ?.substringBefore('/')
+        ?: return null
+    return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "$card:JuegosNintendo")
+}

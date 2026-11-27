@@ -1,0 +1,45 @@
+package com.emulajuegos.app.data
+
+import android.content.Context
+
+/** Paletas de la pantalla de la Game Boy original (nombres tal como los entiende el nucleo mGBA). */
+object GbPalettes {
+    const val DEFAULT = "DMG Green"
+    val all: List<Pair<String, String>> = listOf(
+        "Verde clásico" to "DMG Green",
+        "Pocket (gris)" to "GB Pocket",
+        "Light (luz de fondo)" to "GB Light",
+        "Grises" to "Grayscale",
+    )
+}
+
+/** Filtros de imagen. */
+enum class ScreenFilter(val id: String, val label: String) {
+    SHARP("nitida", "Nítida"),
+    SMOOTH("suave", "Suave"),
+    LCD("lcd", "Rejilla LCD");
+
+    companion object {
+        fun fromId(id: String?): ScreenFilter = entries.firstOrNull { it.id == id } ?: SHARP
+    }
+}
+
+/** Ajustes sencillos que se recuerdan entre partidas. */
+class Settings(context: Context) {
+
+    private val p = context.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+
+    var muted: Boolean
+        get() = p.getBoolean("silencio", false)
+        set(v) = p.edit().putBoolean("silencio", v).apply()
+
+    var filter: ScreenFilter
+        get() = ScreenFilter.fromId(p.getString("filtro", null))
+        set(v) = p.edit().putString("filtro", v.id).apply()
+
+    fun palette(console: ConsoleDef): String =
+        p.getString("paleta_${console.id}", null) ?: GbPalettes.DEFAULT
+
+    fun setPalette(console: ConsoleDef, value: String) =
+        p.edit().putString("paleta_${console.id}", value).apply()
+}

@@ -1,0 +1,107 @@
+package com.emulajuegos.app.player
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color as AndroidColor
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import com.emulajuegos.app.data.GameLibrary
+import com.emulajuegos.app.ui.theme.EmulaTheme
+import com.emulajuegos.app.ui.theme.Pal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Pantalla de juego (vertical). Al cerrarla se destruye todo el emulador. */
+class GameActivity : ComponentActivity() {
+
+    companion object {
+        private const val EXTRA_GAME = "juego"
+
+        fun intent(context: Context, gameId: String): Intent =
+            Intent(context, GameActivity::class.java).putExtra(EXTRA_GAME, gameId)
+    }
+
+    // Hasta que el juego esta preparado (copiado a la cache si viene de la carpeta elegida) es null.
+    private var session by mutableStateOf<EmulatorSession?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
+
+        val gameId = intent.getStringExtra(EXTRA_GAME)
+        if (gameId == null) {
+            finish()
+            return
+        }
+
+        setContent {
+            EmulaTheme {
+                val s = session
+                if (s == null) {
+                    BackHandler { finish() }
+                    Box(Modifier.fillMaxSize().background(Pal.Bg), contentAlignment = Alignment.Center) {
+                        Text("Preparando juego…", color = Pal.TextDim, fontSize = 16.sp)
+                    }
+                } else {
+                    PlayerScreen(s, onExit = { finish() })
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            val library = GameLibrary(applicationContext)
+            val prepared = try {
+                withContext(Dispatchers.IO) { library.prepare(gameId) }
+            } catch (e: Exception) {
+                null
+            }
+            if (prepared == null) {
+                Toast.makeText(this@GameActivity, "No se pudo abrir el juego", Toast.LENGTH_LONG).show()
+                finish()
+                return@launch
+            }
+            val (game, romFile) = prepared
+            library.markPlayed(game)
+            val s = EmulatorSession(this@GameActivity, game, romFile)
+            session = s
+            // Si la pantalla ya estaba en primer plano mientras se preparaba el juego, se arranca ya.
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) s.onActivityResume()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        session?.onActivityResume()
+    }
+
+    override fun onPause() {
+        session?.onActivityPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        session?.release()
+        super.onDestroy()
+    }
+}

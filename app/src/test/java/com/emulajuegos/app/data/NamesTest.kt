@@ -1,0 +1,60 @@
+package com.emulajuegos.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NamesTest {
+
+    @Test
+    fun titleQuitaEtiquetasYExtension() {
+        assertEquals("Pokemon Red", Names.titleFromFileName("Pokemon Red (USA, Europe) [!].gb"))
+        assertEquals("Super Mario Land 2", Names.titleFromFileName("Super_Mario_Land_2 (Rev 1).gb"))
+        assertEquals("Demo EmulaJuegos", Names.titleFromFileName("Demo EmulaJuegos.gb"))
+    }
+
+    @Test
+    fun titleSinNadaTrasQuitarEtiquetasConservaElNombre() {
+        assertEquals("(Beta)", Names.titleFromFileName("(Beta).gb"))
+    }
+
+    @Test
+    fun safeFileNameNoPermiteRutas() {
+        assertEquals("evil.gb", Names.safeFileName("../../evil.gb"))
+        assertEquals("evil.gb", Names.safeFileName("..\\..\\evil.gb"))
+        assertEquals("a_b.gb", Names.safeFileName("a:b.gb"))
+        assertEquals("juego", Names.safeFileName("..."))
+    }
+
+    @Test
+    fun extensionEnMinusculas() {
+        assertEquals("gba", Names.extensionOf("Juego.GBA"))
+        assertEquals("", Names.extensionOf("sin_extension"))
+        assertEquals("gb", Names.extensionOf("a.b.c.gb"))
+    }
+
+    @Test
+    fun safeKeyDejaSoloCaracteresSeguros() {
+        assertEquals("gb_Demo_EmulaJuegos.gb", Names.safeKey("gb/Demo EmulaJuegos.gb"))
+    }
+
+    @Test
+    fun cadaExtensionPerteneceAUnaSolaConsola() {
+        assertEquals("gb", Consoles.byExtension("gb")?.id)
+        assertEquals("gbc", Consoles.byExtension("GBC")?.id)
+        assertEquals("gba", Consoles.byExtension("gba")?.id)
+        assertNull(Consoles.byExtension("nes"))
+        val all = Consoles.all.flatMap { it.extensions }
+        assertEquals(all.size, all.toSet().size)
+    }
+
+    @Test
+    fun todasLasConsolasUsanUnNucleoYUnMando() {
+        assertTrue(Consoles.all.isNotEmpty())
+        Consoles.all.forEach {
+            assertTrue(it.coreLib.endsWith(".so"))
+            assertTrue(it.screenAspect > 1f)
+        }
+    }
+}

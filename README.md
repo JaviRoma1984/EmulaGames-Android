@@ -1,0 +1,105 @@
+# EmulaJuegos Android
+
+App Android para jugar a **todas las versiones de la Game Boy** (Game Boy, Game Boy Color
+y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
+
+- Repositorio: <https://github.com/JaviRoma1984/EmulaJuegos-Android>
+- Carpeta en el PC: `C:\Users\j-f-r\Documents\DEV\Repositorios\EmulaJuegos Android`
+
+## Cómo se usa
+
+1. **Selecciona tu carpeta de juegos** (botón de la pantalla principal). Se hace una sola vez, con
+   el selector de carpetas del sistema (vale también la tarjeta de memoria). Al elegirla, ese paso
+   se ve como hecho (marca verde con el nombre de la carpeta y cuántos juegos hay). **Hasta que
+   no se elige, las tres consolas salen bloqueadas** (candado) y no se puede entrar.
+2. **Elige tu consola**: Game Boy, Game Boy Color o Game Boy Advance. La app recorre la carpeta
+   (y sus subcarpetas) y reparte sola los juegos por la extensión del archivo: `.gb` en Game Boy,
+   `.gbc` en Game Boy Color y `.gba` en Game Boy Advance. Lo que no es de Game Boy se ignora.
+   Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
+3. **Juega** con la pantalla arriba (el marco ocupa casi todo el ancho del teléfono) y los mandos
+   debajo, colocados como en la consola original: cruceta a la izquierda, A y B a la derecha, Select y
+   Start abajo (en la Advance, además, L y R arriba).
+4. **Guardar y Cargar** están siempre a la vista, justo debajo de la pantalla:
+   - Hay **3 ranuras** por juego («Jugador 1», «Jugador 2», «Jugador 3»; se pueden renombrar con el lápiz)
+     para que cada jugador tenga la suya. Cada ranura guarda **el punto exacto** de la partida
+     (con su captura de pantalla, la fecha y la hora) y se recupera con «Cargar».
+   - Si la ranura ya tenía una partida, pregunta antes de sobrescribirla.
+   - Al salir se hace además un **autoguardado** (aparece en «Cargar»). Las partidas que el
+     propio juego guarda con su menú (la «pila» del cartucho) también se conservan solas.
+5. En el menú ⋮: reiniciar, imagen y colores (verde clásico, Pocket, Light o grises; filtro nítido,
+   suave o rejilla LCD), silenciar y avance rápido x2.
+
+El botón de la carpeta (en la pantalla principal y arriba en cada lista) abre la carpeta de juegos en
+el explorador de archivos del teléfono. Las versiones «gemelas» usan los mismos juegos que su familia:
+**Game Boy Pocket y Light** juegan en «Game Boy» (y se imitan con las paletas), **Advance SP y Micro**
+en «Game Boy Advance».
+
+> Usa solo copias de juegos que tengas en propiedad. La app no trae ni descarga ningún juego
+> comercial; solo incluye unas demos propias (ver abajo).
+
+## Cómo está hecha
+
+| Pieza | Qué es |
+|---|---|
+| Interfaz | Kotlin + Jetpack Compose (Material 3), tema oscuro, solo vertical |
+| Motor | [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) 0.14.0: carga el núcleo, dibuja con OpenGL, reproduce el audio y serializa el estado |
+| Núcleo | [mGBA](https://github.com/libretro/mgba) (Game Boy, Color y Advance), `app/src/main/jniLibs/arm64-v8a/libmgba_libretro_android.so` — ver [cores/LEEME.md](cores/LEEME.md) |
+| Carpeta de juegos | Selector de carpetas del sistema con permiso persistente (sin permisos especiales de almacenamiento). Para jugar, el juego se copia una vez a la caché de la app, porque el núcleo necesita un archivo de verdad |
+| Guardado | Estado completo del emulador (gzip) + miniatura + nombre/fecha por ranura, en el almacenamiento privado de la app (`files/partidas/<juego>/`) |
+
+```
+app/src/main/java/com/emulajuegos/app/
+  MainActivity.kt          pantalla principal (carpeta -> consolas -> juegos)
+  data/                    consolas, carpeta enlazada (LinkedFolder), biblioteca (GameLibrary), ranuras, ajustes
+  ui/                      pantalla principal (ConsoleListScreen), lista de juegos, navegación (HomeHost)
+  player/                  GameActivity, EmulatorSession (motor), PlayerScreen (marco y menús), GamePad (mandos táctiles)
+tools/                     generadores de las ROM de demostración (Python)
+cores/LEEME.md             de dónde viene el núcleo y cómo actualizarlo
+```
+
+### Demos propias
+
+`Demo EmulaJuegos` son programas escritos para esta app (sin derechos de nadie); se ven en cada
+consola y sirven para probar sin ninguna ROM comercial:
+
+- **Game Boy / Game Boy Color** (`python tools/crear_demo_gb.py`): la cruceta mueve una pelota,
+  A/B/Select suman 1/10/100 a un contador que se guarda en la «pila» del cartucho y Start lo pone
+  a cero; ocho casillas se iluminan al pulsar cada botón.
+- **Game Boy Advance** (`python tools/crear_demo_gba.py`): un mando dibujado con las 10 teclas
+  (L y R incluidas), cada una se ilumina de un color al pulsarla, y una barra de fotogramas que
+  sirve para comprobar que «Cargar» devuelve la partida al punto guardado.
+
+## Compilar e instalar
+
+Requisitos: Android SDK (plataforma 35) y JDK 21 o superior (en este PC, `jdk-23`).
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-23'
+.\gradlew.bat assembleDebug testDebugUnitTest
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+Para probar en el móvil una copia aparte (con sus propios datos, sin tocar los reales):
+`.\gradlew.bat assembleDebug '-PidSuffix=.pruebas'` (paquete `com.emulajuegos.app.pruebas`).
+
+## Licencias de terceros
+
+- **LibretroDroid** — GPL-3.0, por eso este proyecto se distribuye también bajo GPL-3.0 (ver `LICENSE`).
+- **mGBA** — MPL-2.0 (código fuente en los enlaces de `cores/LEEME.md`).
+
+## Norma de trabajo y fases
+
+Después de cada avance se enseña esta tabla completa. **✅ solo cuando lo ha comprobado el
+usuario** en su móvil; 🟡 = hecho y probado por mí, pendiente de su visto bueno; ⬜ = sin empezar.
+
+| Fase | Qué incluye | Estado |
+|---|---|---|
+| F1 | Proyecto base: motor LibretroDroid + núcleo mGBA, icono, instalación por USB | 🟡 |
+| F2 | Pantalla principal: «Selecciona tu carpeta de juegos» (paso hecho en verde) y consolas bloqueadas hasta elegirla; todo repartido en vertical sin scroll | 🟡 |
+| F3 | Reparto automático de los juegos de la carpeta por consola (.gb / .gbc / .gba) y lista de juegos de cada una | 🟡 |
+| F4 | Pantalla de juego vertical: marco de consola a casi todo el ancho + mandos de Game Boy | 🟡 |
+| F5 | Guardar / Cargar en 3 ranuras (+ autoguardado y pila del cartucho) | 🟡 |
+| F6 | Abrir la carpeta de juegos en el explorador de archivos | 🟡 |
+| F7 | Probar con juegos reales de Game Boy | 🟡 (Bomberman GB y la demo, probados por mí) |
+| F8 | Probar con juegos reales de Game Boy Color | ⬜ |
+| F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | 🟡 (Mario vs. Donkey Kong arranca y se ve; faltan los botones L/R en juego) |

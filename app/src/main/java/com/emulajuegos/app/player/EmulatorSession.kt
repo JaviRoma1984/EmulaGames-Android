@@ -1,0 +1,298 @@
+package com.emulajuegos.app.player
+
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.PixelCopy
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.lifecycleScope
+import com.emulajuegos.app.data.ConsoleDef
+import com.emulajuegos.app.data.Consoles
+import com.emulajuegos.app.data.Game
+import com.emulajuegos.app.data.SaveSlotStore
+import com.emulajuegos.app.data.ScreenFilter
+import com.emulajuegos.app.data.Settings
+import com.swordfish.libretrodroid.GLRetroView
+import com.swordfish.libretrodroid.GLRetroViewData
+import com.swordfish.libretrodroid.ShaderConfig
+import com.swordfish.libretrodroid.Variable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.coroutines.resume
+import kotlin.math.roundToInt
+
+/** Instantanea de la partida: estado del emulador + captura de pantalla del mismo instante. */
+class Snapshot(val state: ByteArray, val thumb: Bitmap?)
+
+fun ScreenFilter.toShader(): ShaderConfig = when (this) {
+    ScreenFilter.SHARP -> ShaderConfig.Sharp
+    ScreenFilter.SMOOTH -> ShaderConfig.Default
+    ScreenFilter.LCD -> ShaderConfig.LCD
+}
+
+/**
+ * Una partida en marcha: crea la vista del emulador (LibretroDroid), la pausa y
+ * reanuda, guarda/recupera el estado y vuelca la "bateria" del cartucho a disco.
+ *
+ * Es su propio [LifecycleOwner] (no el de la Activity) para poder pausar el juego
+ * mientras el usuario elige ranura o abre un menu, sin que la Activity se entere:
+ * LibretroDroid pausa video y audio cuando su ciclo de vida baja a STARTED.
+ */
+class EmulatorSession(
+    private val activity: ComponentActivity,
+    val game: Game,
+    /** Archivo de la ROM que leera el nucleo (para los juegos de la carpeta elegida, una copia en cache). */
+    private val romFile: File,
+) : LifecycleOwner {
+
+    private val registry = LifecycleRegistry(this)
+    override val lifecycle: Lifecycle get() = registry
+
+    val console: ConsoleDef = game.console
+    val store = SaveSlotStore(activity, game)
+    private val settings = Settings(activity)
+
+    // ---- estado que observa la interfaz ----
+    /** Ya se ha pintado el primer fotograma. */
+    var started by mutableStateOf(false)
+        private set
+    var errorCode by mutableStateOf<Int?>(null)
+        private set
+    /** El usuario tiene un menu/hoja abierto: el juego esta en pausa. */
+    var userPaused by mutableStateOf(false)
+        private set
+    var muted by mutableStateOf(settings.muted)
+        private set
+    var fast by mutableStateOf(false)
+        private set
+    var palette by mutableStateOf(settings.palette(console))
+        private set
+    var filter by mutableStateOf(settings.filter)
+        private set
+
+    // ---- estado interno ----
+    /** El nucleo ya cargo el juego: a partir de aqui se puede serializar. */
+    @Volatile private var ready = false
+    @Volatile private var destroyed = false
+    private var activityResumed = false
+    private var interacted = false
+    private var pressed: Set<PadButton> = emptySet()
+    private var lastSram: ByteArray?
+    private var flusher: Job? = null
+
+    val retroView: GLRetroView
+
+    init {
+        val sram = store.readSram()
+        lastSram = sram
+        val data = GLRetroViewData(activity).apply {
+            coreFilePath = console.coreLib
+            gameFilePath = romFile.absolutePath
+            systemDirectory = File(activity.filesDir, "sistema").apply { mkdirs() }.absolutePath
+            savesDirectory = File(activity.filesDir, "nucleo").apply { mkdirs() }.absolutePath
+            variables = buildVariables()
+            saveRAMState = sram
+            shader = filter.toShader()
+            rumbleEventsEnabled = false
+            preferLowLatencyAudio = true
+        }
+        retroView = GLRetroView(activity, data)
+        registry.addObserver(retroView)
+        // CREATED -> LibretroDroid carga el nucleo. Aun no se reanuda: eso lo decide la Activity.
+        registry.currentState = Lifecycle.State.CREATED
+        if (muted) retroView.audioEnabled = false
+        collectEvents()
+    }
+
+    private fun buildVariables(): Array<Variable> {
+        val list = console.coreOptions.map { (k, v) -> Variable(k, v) }.toMutableList()
+        if (console.id == Consoles.GB.id) {
+            list.removeAll { it.key == "mgba_gb_colors" }
+            list += Variable("mgba_gb_colors", palette)
+        }
+        return list.toTypedArray()
+    }
+
+    private fun collectEvents() {
+        activity.lifecycleScope.launch {
+            retroView.getGLRetroEvents().collect { event ->
+                if (!ready) ready = true // la superficie se crea cuando el juego ya esta cargado
+                if (!started && event is GLRetroView.GLRetroEvents.FrameRendered) started = true
+            }
+        }
+        activity.lifecycleScope.launch {
+            retroView.getGLRetroErrors().collect { errorCode = it }
+        }
+    }
+
+    // ---------------------------------------------------------------- ciclo de vida
+
+    fun onActivityResume() {
+        activityResumed = true
+        pressed = emptySet() // LibretroDroid recrea su estado de entrada al reanudar
+        updateLifecycle()
+        flusher?.cancel()
+        flusher = activity.lifecycleScope.launch(Dispatchers.Default) {
+            while (isActive) {
+                delay(15_000)
+                if (activityResumed) flushSram()
+            }
+        }
+    }
+
+    fun onActivityPause() {
+        activityResumed = false
+        pressed = emptySet()
+        updateLifecycle()
+        flusher?.cancel()
+        // Todo lo que no se guarda ahora se pierde si el movil mata la app en segundo plano.
+        flushSram()
+        autoSave(null)
+    }
+
+    fun release() {
+        destroyed = true
+        flusher?.cancel()
+        registry.currentState = Lifecycle.State.DESTROYED
+    }
+
+    fun applyUserPaused(paused: Boolean) {
+        if (userPaused == paused) return
+        userPaused = paused
+        updateLifecycle()
+    }
+
+    private fun updateLifecycle() {
+        if (registry.currentState == Lifecycle.State.DESTROYED) return
+        registry.currentState =
+            if (activityResumed && !userPaused) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+    }
+
+    // ---------------------------------------------------------------- mando
+
+    fun setPressed(buttons: Set<PadButton>) {
+        if (buttons == pressed) return
+        val old = pressed
+        for (b in old - buttons) retroView.sendKeyEvent(KeyEvent.ACTION_UP, b.keyCode)
+        for (b in buttons - old) retroView.sendKeyEvent(KeyEvent.ACTION_DOWN, b.keyCode)
+        pressed = buttons
+        if (buttons.isNotEmpty()) interacted = true
+    }
+
+    // ---------------------------------------------------------------- guardado
+
+    /** Captura pantalla + estado del emulador AHORA (el juego sigue en marcha hasta aqui). */
+    suspend fun takeSnapshot(): Snapshot? {
+        if (!ready || destroyed) return null
+        val thumb = captureThumbnail()
+        val state = withContext(Dispatchers.Default) {
+            runCatching { retroView.serializeState() }.getOrNull()
+        }
+        return if (state == null || state.isEmpty()) null else Snapshot(state, thumb)
+    }
+
+    /** Devuelve el emulador al estado guardado. */
+    suspend fun restore(state: ByteArray): Boolean {
+        if (!ready || destroyed) return false
+        return withContext(Dispatchers.Default) {
+            runCatching { retroView.unserializeState(state) }.getOrDefault(false)
+        }
+    }
+
+    /** Foto de la pantalla del juego (null si el sistema no puede darla). */
+    suspend fun captureThumbnail(): Bitmap? = suspendCancellableCoroutine { cont ->
+        val v = retroView
+        if (!ready || v.width <= 0 || v.height <= 0) {
+            cont.resume(null)
+            return@suspendCancellableCoroutine
+        }
+        val w = 320
+        val h = (w.toFloat() * v.height / v.width).roundToInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        try {
+            PixelCopy.request(v, bmp, { result ->
+                if (cont.isActive) cont.resume(if (result == PixelCopy.SUCCESS) bmp else null)
+            }, Handler(Looper.getMainLooper()))
+        } catch (e: Exception) {
+            if (cont.isActive) cont.resume(null)
+        }
+    }
+
+    /** Guarda en disco las partidas "de cartucho" (las que hace el propio juego con su menu). */
+    @Synchronized
+    fun flushSram() {
+        if (!ready || destroyed) return
+        val sram = runCatching { retroView.serializeSRAM() }.getOrNull() ?: return
+        if (sram.isEmpty()) return
+        if (lastSram?.contentEquals(sram) == true) return
+        runCatching { store.writeSram(sram) }.onSuccess { lastSram = sram }
+    }
+
+    /**
+     * Autoguardado al salir o al irse la app a segundo plano. Solo si el usuario llego a
+     * tocar algun boton, para no pisar un buen autoguardado con la pantalla de titulo.
+     */
+    fun autoSave(thumb: Bitmap?) {
+        if (!ready || destroyed || !interacted) return
+        val state = runCatching { retroView.serializeState() }.getOrNull() ?: return
+        if (state.isNotEmpty()) runCatching { store.saveAuto(state, thumb) }
+    }
+
+    // ---------------------------------------------------------------- opciones
+
+    fun reset() {
+        if (ready && !destroyed) retroView.reset()
+    }
+
+    // (Se llaman "apply..." porque "setX" chocaria con el setter privado que Kotlin genera.)
+    fun applyMuted(value: Boolean) {
+        muted = value
+        settings.muted = value
+        retroView.audioEnabled = !value
+    }
+
+    fun applyFast(value: Boolean) {
+        fast = value
+        retroView.frameSpeed = if (value) 2 else 1
+    }
+
+    fun applyPalette(value: String) {
+        palette = value
+        settings.setPalette(console, value)
+        retroView.updateVariables(Variable("mgba_gb_colors", value))
+        nudge()
+    }
+
+    fun applyFilter(value: ScreenFilter) {
+        filter = value
+        settings.filter = value
+        retroView.shader = value.toShader()
+        nudge()
+    }
+
+    /**
+     * Con el juego en pausa (el cuadro de «Imagen y colores» esta abierto) deja correr unos
+     * fotogramas para que el cambio de colores o de filtro se vea al momento.
+     */
+    private fun nudge() {
+        if (!userPaused || !activityResumed || destroyed) return
+        registry.currentState = Lifecycle.State.RESUMED
+        activity.lifecycleScope.launch {
+            delay(160)
+            updateLifecycle() // vuelve a STARTED si sigue en pausa
+        }
+    }
+}

@@ -1,0 +1,310 @@
+package com.emulajuegos.app.player
+
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntSize
+import com.emulajuegos.app.data.PadStyle
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/** Botones del mando. [keyCode] es el codigo Android que LibretroDroid traduce al "RetroPad". */
+enum class PadButton(val keyCode: Int) {
+    UP(KeyEvent.KEYCODE_DPAD_UP),
+    DOWN(KeyEvent.KEYCODE_DPAD_DOWN),
+    LEFT(KeyEvent.KEYCODE_DPAD_LEFT),
+    RIGHT(KeyEvent.KEYCODE_DPAD_RIGHT),
+    A(KeyEvent.KEYCODE_BUTTON_A),
+    B(KeyEvent.KEYCODE_BUTTON_B),
+    START(KeyEvent.KEYCODE_BUTTON_START),
+    SELECT(KeyEvent.KEYCODE_BUTTON_SELECT),
+    L(KeyEvent.KEYCODE_BUTTON_L1),
+    R(KeyEvent.KEYCODE_BUTTON_R1),
+}
+
+/**
+ * Posiciones de cada boton dentro del area del mando. Todo se calcula a partir del
+ * ancho y el alto disponibles, asi que se adapta a cualquier movil. La misma
+ * geometria sirve para dibujar y para saber que boton toca el dedo.
+ */
+private class PadGeometry(val style: PadStyle, val w: Float, val h: Float) {
+    private val gba = style == PadStyle.GAMEBOY_ADVANCE
+    private val s = min(w, h * 1.05f)
+
+    val dpadC = Offset(w * 0.27f, h * if (gba) 0.52f else 0.42f)
+    val dpadR = s * 0.19f
+    val armW = dpadR * 0.66f
+
+    val btnR = s * 0.088f
+    val aC = Offset(w * 0.83f, h * if (gba) 0.45f else 0.35f)
+    val bC = Offset(w * 0.64f, h * if (gba) 0.58f else 0.48f)
+
+    val selC = Offset(w * 0.40f, h * if (gba) 0.88f else 0.86f)
+    val staC = Offset(w * 0.60f, h * if (gba) 0.88f else 0.86f)
+    val pill = Size(s * 0.19f, s * 0.062f)
+    val pillAngle = -25f
+
+    val shoulder = Size(w * 0.32f, h * 0.10f)
+    val lC = Offset(w * 0.21f, h * 0.075f)
+    val rC = Offset(w * 0.79f, h * 0.075f)
+
+    /** Que botones estan bajo un dedo en [p]. Puede ser mas de uno (diagonales de la cruceta). */
+    fun hit(p: Offset): Set<PadButton> {
+        val out = HashSet<PadButton>(3)
+
+        // Cruceta: cada direccion cubre 120 grados; se solapan 30 grados en las diagonales.
+        val d = p - dpadC
+        if (d.getDistance() <= dpadR * 1.3f) {
+            val t = dpadR * 0.2f
+            val ax = abs(d.x)
+            val ay = abs(d.y)
+            if (d.x > t && ay < d.x * 1.73f) out += PadButton.RIGHT
+            if (d.x < -t && ay < ax * 1.73f) out += PadButton.LEFT
+            if (d.y > t && ax < d.y * 1.73f) out += PadButton.DOWN
+            if (d.y < -t && ax < ay * 1.73f) out += PadButton.UP
+        }
+
+        if ((p - aC).getDistance() <= btnR * 1.3f) out += PadButton.A
+        if ((p - bC).getDistance() <= btnR * 1.3f) out += PadButton.B
+        if (inPill(p, selC)) out += PadButton.SELECT
+        if (inPill(p, staC)) out += PadButton.START
+
+        if (gba) {
+            if (inRect(p, lC, shoulder)) out += PadButton.L
+            if (inRect(p, rC, shoulder)) out += PadButton.R
+        }
+        return out
+    }
+
+    private fun inRect(p: Offset, c: Offset, size: Size): Boolean {
+        val slop = size.height * 0.4f
+        return abs(p.x - c.x) <= size.width / 2f + slop && abs(p.y - c.y) <= size.height / 2f + slop
+    }
+
+    /** Las pastillas Select/Start van inclinadas: se gira el punto para compararlo en recto. */
+    private fun inPill(p: Offset, c: Offset): Boolean {
+        val a = Math.toRadians((-pillAngle).toDouble())
+        val dx = p.x - c.x
+        val dy = p.y - c.y
+        val lx = (dx * cos(a) - dy * sin(a)).toFloat()
+        val ly = (dx * sin(a) + dy * cos(a)).toFloat()
+        val slop = pill.height * 0.9f
+        return abs(lx) <= pill.width / 2f + slop && abs(ly) <= pill.height / 2f + slop
+    }
+}
+
+private val padBody = Color(0xFF2A2E3F)
+private val padBodyOn = Color(0xFF6B73A0)
+private val padArrow = Color(0xFF4C526B)
+private val padDark = Color(0xFF1E2130)
+private val padPill = Color(0xFF3A3F55)
+private val padPillOn = Color(0xFF5A6182)
+private val padLabel = Color(0xFF7C839F)
+
+/**
+ * Mando tactil dibujado como el de la Game Boy original: cruceta a la izquierda,
+ * A y B en diagonal a la derecha y Select/Start inclinados abajo. Reconoce varios
+ * dedos a la vez y deja deslizar el dedo de un boton a otro.
+ *
+ * @param onButtons conjunto COMPLETO de botones pulsados cada vez que cambia.
+ */
+@Composable
+fun GamePad(
+    style: PadStyle,
+    onButtons: (Set<PadButton>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var areaSize by remember { mutableStateOf(IntSize.Zero) }
+    var pressed by remember { mutableStateOf(emptySet<PadButton>()) }
+    val view = LocalView.current
+    val currentOnButtons by rememberUpdatedState(onButtons)
+    val geo = remember(style, areaSize) {
+        PadGeometry(style, areaSize.width.toFloat(), areaSize.height.toFloat())
+    }
+
+    val labelPaint = remember {
+        Paint().apply {
+            isAntiAlias = true
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+    }
+
+    Canvas(
+        modifier = modifier
+            .onSizeChanged { areaSize = it }
+            .pointerInput(geo) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val now = HashSet<PadButton>()
+                        for (change in event.changes) {
+                            if (change.pressed) now += geo.hit(change.position)
+                            change.consume()
+                        }
+                        if (now != pressed) {
+                            if (now.any { it !in pressed }) {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            }
+                            pressed = now
+                            currentOnButtons(now)
+                        }
+                    }
+                }
+            },
+    ) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
+        // La geometria de la composicion puede ir un fotograma por detras del tamano real
+        // (se dibuja antes de recomponer): si no coincide, se recalcula con el tamano actual.
+        val g = if (geo.w == size.width && geo.h == size.height) geo else PadGeometry(style, size.width, size.height)
+        drawPad(g, pressed, labelPaint)
+    }
+}
+
+private fun DrawScope.drawPad(g: PadGeometry, on: Set<PadButton>, paint: Paint) {
+    val gba = g.style == PadStyle.GAMEBOY_ADVANCE
+
+    if (gba) {
+        drawShoulder(g.lC, g.shoulder, PadButton.L in on, "L", paint)
+        drawShoulder(g.rC, g.shoulder, PadButton.R in on, "R", paint)
+    } else {
+        drawGrille(g)
+    }
+
+    // ---- cruceta ----
+    val c = g.dpadC
+    val r = g.dpadR
+    val aw = g.armW
+    val corner = CornerRadius(aw * 0.22f)
+    drawRoundRect(Color(0x55000000), Offset(c.x - r, c.y - aw / 2 + aw * 0.06f), Size(2 * r, aw), corner)
+    drawRoundRect(Color(0x55000000), Offset(c.x - aw / 2, c.y - r + aw * 0.06f), Size(aw, 2 * r), corner)
+    drawRoundRect(padBody, Offset(c.x - r, c.y - aw / 2), Size(2 * r, aw), corner)
+    drawRoundRect(padBody, Offset(c.x - aw / 2, c.y - r), Size(aw, 2 * r), corner)
+    if (PadButton.LEFT in on) drawRoundRect(padBodyOn, Offset(c.x - r, c.y - aw / 2), Size(r, aw), corner)
+    if (PadButton.RIGHT in on) drawRoundRect(padBodyOn, Offset(c.x, c.y - aw / 2), Size(r, aw), corner)
+    if (PadButton.UP in on) drawRoundRect(padBodyOn, Offset(c.x - aw / 2, c.y - r), Size(aw, r), corner)
+    if (PadButton.DOWN in on) drawRoundRect(padBodyOn, Offset(c.x - aw / 2, c.y), Size(aw, r), corner)
+    val tri = aw * 0.17f
+    val off = r * 0.74f
+    drawTriangle(Offset(c.x - off, c.y), -1f, 0f, tri, if (PadButton.LEFT in on) Color.White else padArrow)
+    drawTriangle(Offset(c.x + off, c.y), 1f, 0f, tri, if (PadButton.RIGHT in on) Color.White else padArrow)
+    drawTriangle(Offset(c.x, c.y - off), 0f, -1f, tri, if (PadButton.UP in on) Color.White else padArrow)
+    drawTriangle(Offset(c.x, c.y + off), 0f, 1f, tri, if (PadButton.DOWN in on) Color.White else padArrow)
+    drawCircle(padDark, aw * 0.22f, c)
+
+    // ---- A y B ----
+    if (gba) {
+        drawRoundButton(g.bC, g.btnR, PadButton.B in on, "B", paint, Color(0xFF9A93FF), Color(0xFF6C63FF), Color(0xFF3B2FB5))
+        drawRoundButton(g.aC, g.btnR, PadButton.A in on, "A", paint, Color(0xFF9A93FF), Color(0xFF6C63FF), Color(0xFF3B2FB5))
+    } else {
+        drawRoundButton(g.bC, g.btnR, PadButton.B in on, "B", paint, Color(0xFFE0457F), Color(0xFFB0245A), Color(0xFF7A1240))
+        drawRoundButton(g.aC, g.btnR, PadButton.A in on, "A", paint, Color(0xFFE0457F), Color(0xFFB0245A), Color(0xFF7A1240))
+    }
+
+    // ---- Select y Start ----
+    drawPill(g, g.selC, PadButton.SELECT in on, "SELECT", paint)
+    drawPill(g, g.staC, PadButton.START in on, "START", paint)
+}
+
+private fun DrawScope.drawTriangle(center: Offset, dx: Float, dy: Float, size: Float, color: Color) {
+    // Triangulo que apunta hacia (dx, dy) (un eje unitario).
+    val tip = center + Offset(dx * size, dy * size)
+    val px = -dy
+    val py = dx
+    val base = center - Offset(dx * size * 0.6f, dy * size * 0.6f)
+    val path = Path().apply {
+        moveTo(tip.x, tip.y)
+        lineTo(base.x + px * size, base.y + py * size)
+        lineTo(base.x - px * size, base.y - py * size)
+        close()
+    }
+    drawPath(path, color)
+}
+
+private fun DrawScope.drawRoundButton(
+    c: Offset,
+    r: Float,
+    on: Boolean,
+    label: String,
+    paint: Paint,
+    light: Color,
+    mid: Color,
+    dark: Color,
+) {
+    val rr = if (on) r * 0.93f else r
+    drawCircle(Color(0x66000000), rr * 1.05f, c + Offset(0f, rr * 0.09f))
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(if (on) light else mid, dark),
+            center = c - Offset(rr * 0.3f, rr * 0.35f),
+            radius = rr * 1.6f,
+        ),
+        radius = rr,
+        center = c,
+    )
+    drawCircle(Color(0x33FFFFFF), rr, c, style = Stroke(rr * 0.05f))
+    paint.color = android.graphics.Color.argb(230, 255, 255, 255)
+    paint.textSize = rr * 0.95f
+    drawContext.canvas.nativeCanvas.drawText(label, c.x, c.y + rr * 0.33f, paint)
+}
+
+private fun DrawScope.drawPill(g: PadGeometry, c: Offset, on: Boolean, label: String, paint: Paint) {
+    rotate(g.pillAngle, pivot = c) {
+        val tl = Offset(c.x - g.pill.width / 2f, c.y - g.pill.height / 2f)
+        drawRoundRect(Color(0x55000000), tl + Offset(0f, g.pill.height * 0.12f), g.pill, CornerRadius(g.pill.height / 2f))
+        drawRoundRect(if (on) padPillOn else padPill, tl, g.pill, CornerRadius(g.pill.height / 2f))
+        paint.color = android.graphics.Color.argb(255, 124, 131, 159)
+        paint.textSize = g.pill.height * 0.62f
+        drawContext.canvas.nativeCanvas.drawText(label, c.x, c.y + g.pill.height * 1.55f, paint)
+    }
+}
+
+private fun DrawScope.drawShoulder(c: Offset, size: Size, on: Boolean, label: String, paint: Paint) {
+    val tl = Offset(c.x - size.width / 2f, c.y - size.height / 2f)
+    drawRoundRect(if (on) padBodyOn else padBody, tl, size, CornerRadius(size.height * 0.45f))
+    paint.color = android.graphics.Color.argb(255, 200, 205, 225)
+    paint.textSize = size.height * 0.5f
+    drawContext.canvas.nativeCanvas.drawText(label, c.x, c.y + size.height * 0.18f, paint)
+}
+
+/** Rejilla del altavoz, abajo a la derecha, como la de la Game Boy original. */
+private fun DrawScope.drawGrille(g: PadGeometry) {
+    val x0 = g.w * 0.74f
+    val gap = g.w * 0.028f
+    val y1 = g.h * 0.96f
+    val y0 = g.h * 0.78f
+    for (i in 0 until 6) {
+        val x = x0 + i * gap
+        drawLine(
+            color = Color(0xFF232738),
+            start = Offset(x, y1),
+            end = Offset(x + g.w * 0.05f, y0),
+            strokeWidth = g.w * 0.012f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+    }
+}
