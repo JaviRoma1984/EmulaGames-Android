@@ -14,7 +14,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="${appLabel}"
         android:supportsRtl="true"
-        android:theme="@style/Theme.EmulaJuegos">
+        android:theme="@style/Theme.EmulaNintendo">
 
         <activity
             android:name=".MainActivity"

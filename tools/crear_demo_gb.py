@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Genera la ROM de demostracion de EmulaJuegos para Game Boy:
-app/src/main/assets/demo/demo-emulajuegos.gb
+Genera la ROM de demostracion de EmulaNintendo para Game Boy:
+app/src/main/assets/demo/demo-emulanintendo.gb
 
 Es un programa propio (sin derechos de nadie) escrito en codigo maquina de la
 Game Boy (Sharp LR35902) con un ensamblador minimo incluido aqui. Sirve para
@@ -193,6 +193,7 @@ FONT = {
     'D': ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
     'E': ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
     'G': ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
+    'I': ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
     'J': ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
     'L': ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
     'M': ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
@@ -213,7 +214,7 @@ FONT = {
     '8': ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
     '9': ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
 }
-LETTERS = "ABCDEGJLMNORSTU"
+LETTERS = "ABCDEGIJLMNORSTU"
 
 
 def tile_from_rows(rows):
@@ -285,7 +286,7 @@ def center(row, text):
     put(row, (20 - len(text)) // 2, text)
 
 
-center(1, "EMULAJUEGOS")
+center(1, "EMULANINTENDO")
 for c in range(3, 17):
     screen[2][c] = T_RULE
 center(4, "CONTADOR")
@@ -459,7 +460,7 @@ assert len(LOGO) == 48
 rom = bytearray(0x8000)
 rom[0x100:0x104] = bytes([0x00, 0xC3, 0x50, 0x01])          # nop ; jp 0x0150
 rom[0x104:0x134] = LOGO
-title = b"EMULAJUEGOS"
+title = b"EMULANINTENDO"
 rom[0x134:0x134 + len(title)] = title
 rom[0x143] = 0x00        # solo Game Boy (sin modo color)
 rom[0x146] = 0x00        # sin Super Game Boy
@@ -481,7 +482,7 @@ rom[0x14F] = total & 0xFF
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "assets", "demo",
-    "demo-emulajuegos.gb")
+    "demo-emulanintendo.gb")
 out = os.path.normpath(out)
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "wb") as f:

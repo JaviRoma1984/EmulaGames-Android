@@ -76,23 +76,47 @@ class GameLibrary(private val context: Context) {
     private class DemoRom(val console: ConsoleDef, val asset: String, val fileName: String)
 
     companion object {
-        private const val DEMO_PREFIX = "Demo EmulaJuegos"
+        private const val DEMO_PREFIX = "Demo EmulaNintendo"
+
+        /** Nombre que tenian las demos antes de llamarse EmulaNintendo la app. */
+        private const val LEGACY_DEMO_PREFIX = "Demo EmulaJuegos"
 
         /** Subir este numero cuando cambie alguna demo incluida en assets. */
-        private const val DEMO_VERSION = 3
+        private const val DEMO_VERSION = 4
 
         // Las demos son programas propios (tools/crear_demo_gb.py y crear_demo_gba.py), sin
         // derechos de nadie. La misma ROM de Game Boy vale para Game Boy Color (corre en modo
         // compatible).
         private val demos = listOf(
-            DemoRom(Consoles.GB, "demo/demo-emulajuegos.gb", "$DEMO_PREFIX.gb"),
-            DemoRom(Consoles.GBC, "demo/demo-emulajuegos.gb", "$DEMO_PREFIX.gbc"),
-            DemoRom(Consoles.GBA, "demo/demo-emulajuegos.gba", "$DEMO_PREFIX.gba"),
+            DemoRom(Consoles.GB, "demo/demo-emulanintendo.gb", "$DEMO_PREFIX.gb"),
+            DemoRom(Consoles.GBC, "demo/demo-emulanintendo.gb", "$DEMO_PREFIX.gbc"),
+            DemoRom(Consoles.GBA, "demo/demo-emulanintendo.gba", "$DEMO_PREFIX.gba"),
         )
+    }
+
+    /**
+     * Al cambiar el nombre de la app las demos pasaron a llamarse «Demo EmulaNintendo»: se quitan las
+     * antiguas (y sus partidas de prueba) una sola vez para que no salgan repetidas en las listas.
+     */
+    private fun removeLegacyDemos() {
+        if (prefs.getBoolean("demos_antiguas_quitadas", false)) return
+        val editor = prefs.edit()
+        val favorites = prefs.getStringSet("favoritos", emptySet())?.toMutableSet() ?: mutableSetOf()
+        for (c in Consoles.all) {
+            val legacy = File(storage.romsDir(c), "$LEGACY_DEMO_PREFIX.${c.extensions.first()}")
+            if (!legacy.exists()) continue
+            val id = "${c.id}/${legacy.name}"
+            legacy.delete()
+            SaveSlotStore.deleteAllFor(context, id)
+            editor.remove(playedKey(id))
+            favorites.remove(id)
+        }
+        editor.putStringSet("favoritos", favorites).putBoolean("demos_antiguas_quitadas", true).apply()
     }
 
     /** Copia las demos propias para poder probar la app sin la ROM de nadie. */
     fun ensureDemo() {
+        removeLegacyDemos()
         for (demo in demos) {
             val removedKey = "demo_eliminada_${demo.console.id}"
             val versionKey = "demo_version_${demo.console.id}"

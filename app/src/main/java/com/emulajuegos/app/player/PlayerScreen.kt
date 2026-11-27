@@ -561,7 +561,7 @@ private fun ScreenFrame(session: EmulatorSession) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "EMULAJUEGOS",
+                    "EMULANINTENDO",
                     color = tint.copy(alpha = 0.85f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,

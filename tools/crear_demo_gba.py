@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Genera la ROM de demostracion de EmulaJuegos para Game Boy Advance:
-app/src/main/assets/demo/demo-emulajuegos.gba
+Genera la ROM de demostracion de EmulaNintendo para Game Boy Advance:
+app/src/main/assets/demo/demo-emulanintendo.gba
 
 Programa propio (sin derechos de nadie) en codigo maquina ARM, con un ensamblador
 minimo incluido aqui. Pinta en pantalla (modo 3, 240x160) un "mando" con las 10
@@ -230,8 +230,8 @@ CODE = a.finish()
 rom = bytearray(4096)
 entry = (0xE << 28) | (0b101 << 25) | (((a.labels['start'] - (0x08000000 + 8)) >> 2) & 0xFFFFFF)
 rom[0:4] = entry.to_bytes(4, 'little')
-rom[0xA0:0xA0 + 12] = b"EMULAJUEGOS\0"
-rom[0xAC:0xB0] = b"EJGA"
+rom[0xA0:0xA0 + 12] = b"EMULANINTEND"      # el titulo de la cabecera solo admite 12 caracteres
+rom[0xAC:0xB0] = b"ENGA"
 rom[0xB0:0xB2] = b"01"
 rom[0xB2] = 0x96                       # marca fija que mGBA usa para reconocer una ROM de GBA
 chk = 0
@@ -243,7 +243,7 @@ assert 0xC0 + len(CODE) <= len(rom)
 
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "assets", "demo",
-    "demo-emulajuegos.gba")
+    "demo-emulanintendo.gba")
 out = os.path.normpath(out)
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "wb") as f:

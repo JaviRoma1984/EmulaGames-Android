@@ -162,7 +162,7 @@ private fun Header(unlocked: Boolean) {
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("EmulaJuegos", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = Pal.Text)
+            Text("EmulaNintendo", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = Pal.Text)
             Text(
                 if (unlocked) "Elige tu Game Boy" else "Elige tu carpeta de juegos",
                 fontSize = 14.sp, lineHeight = 18.sp, color = Pal.TextDim,

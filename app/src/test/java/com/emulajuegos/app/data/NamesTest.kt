@@ -11,7 +11,7 @@ class NamesTest {
     fun titleQuitaEtiquetasYExtension() {
         assertEquals("Pokemon Red", Names.titleFromFileName("Pokemon Red (USA, Europe) [!].gb"))
         assertEquals("Super Mario Land 2", Names.titleFromFileName("Super_Mario_Land_2 (Rev 1).gb"))
-        assertEquals("Demo EmulaJuegos", Names.titleFromFileName("Demo EmulaJuegos.gb"))
+        assertEquals("Demo EmulaNintendo", Names.titleFromFileName("Demo EmulaNintendo.gb"))
     }
 
     @Test
@@ -36,7 +36,7 @@ class NamesTest {
 
     @Test
     fun safeKeyDejaSoloCaracteresSeguros() {
-        assertEquals("gb_Demo_EmulaJuegos.gb", Names.safeKey("gb/Demo EmulaJuegos.gb"))
+        assertEquals("gb_Demo_EmulaNintendo.gb", Names.safeKey("gb/Demo EmulaNintendo.gb"))
     }
 
     @Test

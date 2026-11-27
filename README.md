@@ -1,6 +1,6 @@
 # EmulaNintendo Android
 
-La app se llama **EmulaJuegos**: sirve para jugar a **todas las versiones de la Game Boy** (Game Boy,
+La app se llama **EmulaNintendo**: sirve para jugar a **todas las versiones de la Game Boy** (Game Boy,
 Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
 
 - Repositorio: <https://github.com/JaviRoma1984/EmulaNintendo-Android>
@@ -60,9 +60,13 @@ tools/                     generadores de las ROM de demostración (Python)
 cores/LEEME.md             de dónde viene el núcleo y cómo actualizarlo
 ```
 
+> El nombre de la app es **EmulaNintendo**, pero el identificador interno del paquete sigue siendo
+> `com.emulajuegos.app` (carpetas `com/emulajuegos/...`): cambiarlo crearía una app nueva en el móvil y
+> se perderían la carpeta elegida, las partidas y los favoritos.
+
 ### Demos propias
 
-`Demo EmulaJuegos` son programas escritos para esta app (sin derechos de nadie); se ven en cada
+`Demo EmulaNintendo` son programas escritos para esta app (sin derechos de nadie); se ven en cada
 consola y sirven para probar sin ninguna ROM comercial:
 
 - **Game Boy / Game Boy Color** (`python tools/crear_demo_gb.py`): la cruceta mueve una pelota,
