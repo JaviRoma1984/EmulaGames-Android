@@ -8,10 +8,13 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
 
 ## Cómo se usa
 
-1. **Selecciona tu carpeta de juegos** (botón de la pantalla principal). Se hace una sola vez, con
+1. **Selecciona tu carpeta de juegos**: en la pantalla principal, pulsa el botón de **tres puntos (⋮)**
+   de arriba a la derecha (el menú de configuración) y elige esa opción. Se hace una sola vez, con
    el selector de carpetas del sistema (vale también la tarjeta de memoria). Al elegirla, ese paso
-   se ve como hecho (marca verde con el nombre de la carpeta y cuántos juegos hay). **Hasta que
-   no se elige, las tres consolas salen bloqueadas** (candado) y no se puede entrar.
+   se ve como hecho (marca verde en el menú, con el nombre de la carpeta y cuántos juegos hay).
+   **Hasta que no se elige, las tres consolas salen bloqueadas** (candado) y no se puede entrar; el
+   botón ⋮ se pinta de color para recordar dónde ir (y al tocar una consola bloqueada, el aviso
+   ofrece abrir el selector).
 2. **Elige tu consola**: Game Boy, Game Boy Color o Game Boy Advance. La app recorre la carpeta
    (y sus subcarpetas) y reparte sola los juegos por la extensión del archivo: `.gb` en Game Boy,
    `.gbc` en Game Boy Color y `.gba` en Game Boy Advance. Lo que no es de Game Boy se ignora.
@@ -32,8 +35,8 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
 5. En el menú ⋮: reiniciar, imagen y colores (verde clásico, Pocket, Light o grises; filtro nítido,
    suave o rejilla LCD), silenciar y avance rápido x2.
 
-El botón de la carpeta (en la pantalla principal y arriba en cada lista) abre la carpeta de juegos en
-el explorador de archivos del teléfono. Las versiones «gemelas» usan los mismos juegos que su familia:
+La opción «Abrir carpeta de juegos» del menú ⋮ de la pantalla principal (y el botón de la carpeta arriba
+en cada lista) abre la carpeta de juegos en el explorador de archivos del teléfono. Las versiones «gemelas» usan los mismos juegos que su familia:
 **Game Boy Pocket y Light** juegan en «Game Boy» (y se imitan con las paletas), **Advance SP y Micro**
 en «Game Boy Advance».
 
@@ -52,7 +55,7 @@ en «Game Boy Advance».
 
 ```
 app/src/main/java/com/emulajuegos/app/
-  MainActivity.kt          pantalla principal (carpeta -> consolas -> juegos)
+  MainActivity.kt          pantalla principal (consolas -> juegos; la carpeta se elige en el menú ⋮)
   data/                    consolas, carpeta enlazada (LinkedFolder), biblioteca (GameLibrary), ranuras, ajustes
   ui/                      pantalla principal (ConsoleListScreen), lista de juegos, navegación (HomeHost)
   player/                  GameActivity, EmulatorSession (motor), PlayerScreen (marco y menús), GamePad (mandos táctiles)
@@ -97,12 +100,13 @@ Para probar en el móvil una copia aparte (con sus propios datos, sin tocar los 
 ## Norma de trabajo y fases
 
 Después de cada avance se enseña esta tabla completa. **✅ solo cuando lo ha comprobado el
-usuario** en su móvil; 🟡 = hecho y probado por mí, pendiente de su visto bueno; ⬜ = sin empezar.
+usuario** en su móvil; 🟡 = hecho, pendiente de su visto bueno (la nota de la fila dice qué he
+probado yo en el móvil); ⬜ = sin empezar.
 
 | Fase | Qué incluye | Estado |
 |---|---|---|
 | F1 | Proyecto base: motor LibretroDroid + núcleo mGBA, icono, instalación por USB | 🟡 |
-| F2 | Pantalla principal: «Selecciona tu carpeta de juegos» (paso hecho en verde) y consolas bloqueadas hasta elegirla; todo repartido en vertical sin scroll | 🟡 |
+| F2 | Pantalla principal: consolas bloqueadas hasta elegir la carpeta de juegos (paso hecho en verde), todo repartido en vertical sin scroll; la carpeta se elige ahora en el menú ⋮ (ver F12) | 🟡 |
 | F3 | Reparto automático de los juegos de la carpeta por consola (.gb / .gbc / .gba) y lista de juegos de cada una | 🟡 |
 | F4 | Pantalla de juego vertical: marco de consola a casi todo el ancho + mandos de Game Boy | 🟡 |
 | F5 | Guardar / Cargar en 3 ranuras (+ autoguardado y pila del cartucho) | 🟡 |
@@ -112,3 +116,4 @@ usuario** en su móvil; 🟡 = hecho y probado por mí, pendiente de su visto bu
 | F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | 🟡 (Mario vs. Donkey Kong arranca y se ve; faltan los botones L/R en juego) |
 | F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | 🟡 |
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | 🟡 (probado por mí en el móvil) |
+| F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | 🟡 (compilado y con los tests pasados; falta instalarlo y verlo en el móvil) |

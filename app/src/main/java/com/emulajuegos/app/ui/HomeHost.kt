@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,9 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Navegación de la pantalla principal: consolas (y la carpeta de juegos) -> lista de juegos de
- * esa consola. Los juegos salen de la carpeta que el usuario elige aquí, repartidos solos por
- * su extensión (.gb, .gbc, .gba).
+ * Navegación de la pantalla principal: consolas -> lista de juegos de esa consola. La carpeta de
+ * juegos se elige en el menú de tres puntos de la cabecera; los juegos salen de esa carpeta,
+ * repartidos solos por su extensión (.gb, .gbc, .gba).
  */
 @Composable
 fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
@@ -100,7 +101,7 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
         if (c == null) {
             ConsoleListScreen(
                 counts = Consoles.all.associate { it.id to snapshot.of(it).size },
-                folder = FolderCardState(
+                folder = FolderState(
                     linked = library.folder.isLinked,
                     name = library.folder.name,
                     readable = snapshot.folderReadable,
@@ -109,10 +110,17 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
                 ),
                 snackbar = snackbar,
                 onOpen = { selectedId = it.id },
+                // Sin carpeta no hay consolas: el aviso dice dónde se elige (menú de tres puntos) y
+                // ofrece abrir el selector directamente.
                 onLockedTap = {
                     scope.launch {
                         snackbar.currentSnackbarData?.dismiss()
-                        snackbar.showSnackbar("Primero selecciona tu carpeta de juegos")
+                        val answer = snackbar.showSnackbar(
+                            message = "Primero elige tu carpeta de juegos, en el menú de tres puntos",
+                            actionLabel = "Elegir",
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (answer == SnackbarResult.ActionPerformed) pickFolder()
                     }
                 },
                 onPickFolder = ::pickFolder,
