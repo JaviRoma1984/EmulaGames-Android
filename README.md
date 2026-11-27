@@ -1,10 +1,10 @@
-# EmulaJuegos Android
+# EmulaNintendo Android
 
-App Android para jugar a **todas las versiones de la Game Boy** (Game Boy, Game Boy Color
-y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
+La app se llama **EmulaJuegos**: sirve para jugar a **todas las versiones de la Game Boy** (Game Boy,
+Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
 
-- Repositorio: <https://github.com/JaviRoma1984/EmulaJuegos-Android>
-- Carpeta en el PC: `C:\Users\j-f-r\Documents\DEV\Repositorios\EmulaJuegos Android`
+- Repositorio: <https://github.com/JaviRoma1984/EmulaNintendo-Android>
+- Carpeta en el PC: `C:\Users\j-f-r\Documents\DEV\Repositorios\EmulaNintendo Android`
 
 ## Cómo se usa
 

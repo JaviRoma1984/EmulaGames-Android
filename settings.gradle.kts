@@ -19,5 +19,5 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "EmulaJuegos-Android"
+rootProject.name = "EmulaNintendo-Android"
 include(":app")
