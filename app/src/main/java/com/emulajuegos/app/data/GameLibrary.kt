@@ -25,6 +25,9 @@ data class Game(
     val modified: Long,
 ) {
     val isLinked: Boolean get() = uri != null
+
+    /** Archivo que no se juega pero hace falta junto a otros (la BIOS neogeo.zip de MAME...): no sale en las listas. */
+    val isSupportFile: Boolean get() = console.id == Consoles.MAME.id && MameSupport.isBios(fileName)
 }
 
 /**
@@ -44,7 +47,11 @@ data class LibrarySnapshot(
     /** false si la carpeta elegida no se puede leer ahora. */
     val folderReadable: Boolean,
 ) {
-    fun of(console: ConsoleDef): List<Game> = games.filter { it.console.id == console.id }
+    /** Los juegos de una consola, para las listas (sin las BIOS y demás archivos de apoyo). */
+    fun of(console: ConsoleDef): List<Game> = games.filter { it.console.id == console.id && !it.isSupportFile }
+
+    /** Todos los archivos de una consola, también los de apoyo (BIOS) que hay que copiar junto a los juegos. */
+    fun allOf(console: ConsoleDef): List<Game> = games.filter { it.console.id == console.id }
 
     companion object {
         val Empty = LibrarySnapshot(emptyList(), emptyList(), 0, true)
@@ -159,7 +166,7 @@ class GameLibrary(private val context: Context) {
                 val c = Consoles.byExtension(Names.extensionOf(rom.name)) ?: continue
                 val g = linkedGame(c, rom)
                 byId[g.id] = g
-                found++
+                if (!g.isSupportFile) found++
             }
         }
 
@@ -191,7 +198,7 @@ class GameLibrary(private val context: Context) {
             // Un juego de MAME puede necesitar la BIOS (neogeo.zip...) o el «padre» del que es clon: son otros
             // .zip de la misma carpeta y el nucleo los busca junto al juego. Se copian todos los de MAME (los
             // que ya estan al dia se saltan, asi que solo la primera vez tarda).
-            for (other in last.of(Consoles.MAME)) {
+            for (other in last.allOf(Consoles.MAME)) {
                 if (other.id == game.id || other.uri == null || other.sizeBytes > MAME_MAX_DEPENDENCY_BYTES) continue
                 try {
                     cacheCopy(other)

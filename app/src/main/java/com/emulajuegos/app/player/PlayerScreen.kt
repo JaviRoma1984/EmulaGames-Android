@@ -69,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -394,8 +395,12 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
             title = { Text("¿Salir de la partida?") },
             text = {
                 Text(
-                    "Se hará un autoguardado de este momento (lo verás en «Cargar»). " +
-                        "Si quieres conservar la partida para un jugador concreto, usa antes «Guardar».",
+                    if (console.saveSlots) {
+                        "Se hará un autoguardado de este momento (lo verás en «Cargar»). " +
+                            "Si quieres conservar la partida para un jugador concreto, usa antes «Guardar»."
+                    } else {
+                        "Las recreativas no guardan la partida: se perderá lo que lleves."
+                    },
                 )
             },
             confirmButton = {
@@ -454,14 +459,20 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
     }
 
     session.errorCode?.let { code ->
+        // En MAME el emulador solo dice «error 1»: se mira dentro del .zip y de la carpeta para decir qué
+        // falta (la BIOS de Neo Geo, el juego «padre»...). Se lee fuera del hilo principal.
+        val hint by produceState<String?>(initialValue = null, key1 = code) {
+            value = withContext(Dispatchers.IO) { session.explainLoadFailure() }
+        }
         AlertDialog(
             onDismissRequest = onExit,
             containerColor = Pal.SurfaceHigh,
             title = { Text("No se pudo abrir el juego") },
             text = {
                 Text(
-                    "El emulador devolvió el error $code. Comprueba que el archivo es un juego " +
-                        "válido de ${console.name}.",
+                    hint?.let { "$it\n\n(Código de error del emulador: $code)" }
+                        ?: ("El emulador devolvió el error $code. Comprueba que el archivo es un juego " +
+                            "válido de ${console.name}."),
                 )
             },
             confirmButton = { TextButton(onClick = onExit) { Text("Volver") } },
@@ -479,9 +490,12 @@ private suspend fun saveInto(session: EmulatorSession, slot: SlotInfo, snap: Sna
 
 // ====================================================================== horizontal (Game Boy Advance)
 
-// Lo que el marco de la pantalla añade a la imagen del juego (piloto, bisel, rótulo y márgenes).
-private val FrameOverheadV = 72.dp
-private val FrameOverheadH = 24.dp
+// Lo que el marco fino (sin piloto ni rótulo) añade a la imagen del juego en horizontal: bisel y márgenes.
+private val FrameOverheadV = 22.dp
+private val FrameOverheadH = 20.dp
+
+// Alto de la barra de arriba en horizontal.
+private val BarHeight = 48.dp
 
 /**
  * Game Boy Advance con el móvil de lado, como la consola original: la cruceta a la izquierda, la
@@ -503,65 +517,95 @@ private fun LandscapePlayer(
     val left = remember { mutableStateOf(emptySet<PadButton>()) }
     val right = remember { mutableStateOf(emptySet<PadButton>()) }
 
-    Column(Modifier.fillMaxSize().displayCutoutPadding()) {
-        LandscapeTopBar(
-            title = session.game.title,
-            subtitle = console.name,
-            accent = console.colorStart,
-            onBack = onBack,
-            onSave = onSave,
-            onLoad = onLoad,
-            menuOpen = menuOpen,
-            onMenuOpen = onMenuOpen,
-            menuContent = menuContent,
-        )
-        BoxWithConstraints(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF171A27), Color(0xFF10121B)))),
-        ) {
-            // La pantalla ocupa todo el alto que hay (con su marco) y, como mucho, ~60 % del ancho; el
-            // resto del ancho se reparte a partes iguales entre la cruceta y los botones.
-            val aspect = console.screenAspect
-            val screenH = minOf(maxHeight - FrameOverheadV, (maxWidth * 0.62f - FrameOverheadH) / aspect)
-                .coerceAtLeast(80.dp)
-            val frameW = screenH * aspect + FrameOverheadH
-            val panelW = (maxWidth - frameW) / 2
+    // Sin Guardar ni Cargar (MAME) la barra de arriba solo lleva el botón de salir y el menú, en las
+    // esquinas: se dibuja encima y la pantalla aprovecha también esa franja para salir más grande.
+    val overlayBar = !console.saveSlots
 
-            Row(Modifier.fillMaxSize()) {
-                GamePadSide(
-                    side = PadSide.LEFT,
-                    style = console.padStyle,
-                    onButtons = {
-                        left.value = it
-                        session.setPressed(it + right.value)
-                    },
-                    modifier = Modifier.width(panelW).fillMaxHeight(),
-                )
-                Box(Modifier.width(frameW).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    ScreenFrame(session, Modifier.fillMaxWidth())
-                }
-                GamePadSide(
-                    side = PadSide.RIGHT,
-                    style = console.padStyle,
-                    onButtons = {
-                        right.value = it
-                        session.setPressed(left.value + it)
-                    },
-                    modifier = Modifier.width(panelW).fillMaxHeight(),
+    Box(Modifier.fillMaxSize().displayCutoutPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            if (!overlayBar) {
+                LandscapeTopBar(
+                    title = session.game.title,
+                    subtitle = console.name,
+                    accent = console.colorStart,
+                    showSaveLoad = console.saveSlots,
+                    onBack = onBack,
+                    onSave = onSave,
+                    onLoad = onLoad,
+                    menuOpen = menuOpen,
+                    onMenuOpen = onMenuOpen,
+                    menuContent = menuContent,
                 )
             }
+            BoxWithConstraints(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF171A27), Color(0xFF10121B)))),
+            ) {
+                // La pantalla ocupa todo el alto que hay (con su marco fino) y, como mucho, ~60 % del ancho;
+                // el resto del ancho se reparte a partes iguales entre la cruceta y los botones.
+                val aspect = console.screenAspect
+                val screenH = minOf(maxHeight - FrameOverheadV, (maxWidth * 0.62f - FrameOverheadH) / aspect)
+                    .coerceAtLeast(80.dp)
+                val frameW = screenH * aspect + FrameOverheadH
+                val panelW = (maxWidth - frameW) / 2
+                // Con la barra encima, las mitades del mando bajan para no quedar bajo sus botones.
+                val padTop = if (overlayBar) BarHeight else 0.dp
+
+                Row(Modifier.fillMaxSize()) {
+                    GamePadSide(
+                        side = PadSide.LEFT,
+                        style = console.padStyle,
+                        onButtons = {
+                            left.value = it
+                            session.setPressed(it + right.value)
+                        },
+                        modifier = Modifier.width(panelW).fillMaxHeight().padding(top = padTop),
+                    )
+                    Box(Modifier.width(frameW).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        ScreenFrame(session, Modifier.fillMaxWidth(), slim = true)
+                    }
+                    GamePadSide(
+                        side = PadSide.RIGHT,
+                        style = console.padStyle,
+                        onButtons = {
+                            right.value = it
+                            session.setPressed(left.value + it)
+                        },
+                        modifier = Modifier.width(panelW).fillMaxHeight().padding(top = padTop),
+                    )
+                }
+            }
+        }
+        if (overlayBar) {
+            LandscapeTopBar(
+                title = session.game.title,
+                subtitle = console.name,
+                accent = console.colorStart,
+                showSaveLoad = false,
+                onBack = onBack,
+                onSave = onSave,
+                onLoad = onLoad,
+                menuOpen = menuOpen,
+                onMenuOpen = onMenuOpen,
+                menuContent = menuContent,
+            )
         }
     }
 }
 
-/** Barra de arriba, más baja, con Guardar y Cargar siempre a mano junto al menú de tres puntos. */
+/**
+ * Barra de arriba, más baja, con Guardar y Cargar siempre a mano junto al menú de tres puntos. Sin ellos
+ * (recreativas) queda solo el botón de salir y el menú, en las esquinas, y sin título.
+ */
 @Composable
 private fun LandscapeTopBar(
     title: String,
     subtitle: String,
     accent: Color,
+    /** false en las recreativas (MAME): no hay Guardar ni Cargar. */
+    showSaveLoad: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
     onLoad: () -> Unit,
@@ -572,24 +616,30 @@ private fun LandscapeTopBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(BarHeight)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Salir", tint = Pal.Text)
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Pal.Text,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Text(subtitle, fontSize = 11.sp, color = Pal.TextDim)
+        if (showSaveLoad) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Pal.Text,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(subtitle, fontSize = 11.sp, color = Pal.TextDim)
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
         }
-        CompactAction("Guardar", Icons.Rounded.Save, accent, onSave)
-        Spacer(Modifier.width(8.dp))
-        CompactAction("Cargar", Icons.Rounded.FolderOpen, accent, onLoad)
+        if (showSaveLoad) {
+            CompactAction("Guardar", Icons.Rounded.Save, accent, onSave)
+            Spacer(Modifier.width(8.dp))
+            CompactAction("Cargar", Icons.Rounded.FolderOpen, accent, onLoad)
+        }
         Box {
             IconButton(onClick = { onMenuOpen(true) }) {
                 Icon(Icons.Rounded.MoreVert, "Menú", tint = Pal.Text)
@@ -681,13 +731,15 @@ private fun TopBar(
  * La imagen conserva su proporción.
  */
 @Composable
-private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier) {
+private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier, slim: Boolean = false) {
     val console = session.console
     val tint = console.colorStart
     val bodyShape = RoundedCornerShape(26.dp)
     val bodyTop = lerp(Color(0xFF3C4160), tint, 0.16f)
     val bodyBottom = lerp(Color(0xFF191C2B), tint, 0.08f)
     val bezelShape = RoundedCornerShape(12.dp)
+    // Marco fino (horizontal): sin piloto ni rótulo y con márgenes pequeños, para dejar más sitio a la pantalla.
+    val edge = if (slim) 4.dp else 6.dp
 
     Box(
         modifier
@@ -703,29 +755,31 @@ private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier)
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 4.dp),
+                .padding(start = edge, end = edge, top = edge, bottom = 4.dp),
         ) {
-            // Piloto y nombre de la consola.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .height(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PowerLed(on = session.started && !session.userPaused, modifier = Modifier.size(10.dp))
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    "BATERÍA",
-                    fontSize = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp,
-                    color = Color(0x99C5CAE6),
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    console.name.uppercase(),
-                    fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp,
-                    color = tint.copy(alpha = 0.95f),
-                )
+            if (!slim) {
+                // Piloto y nombre de la consola.
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .height(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PowerLed(on = session.started && !session.userPaused, modifier = Modifier.size(10.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        "BATERÍA",
+                        fontSize = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp,
+                        color = Color(0x99C5CAE6),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        console.name.uppercase(),
+                        fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp,
+                        color = tint.copy(alpha = 0.95f),
+                    )
+                }
             }
 
             // Bisel negro y, hundida en él, la pantalla.
@@ -765,21 +819,23 @@ private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier)
                 }
             }
 
-            // Rótulo bajo la pantalla, como el de la consola original.
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(22.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "EMULANINTENDO",
-                    color = tint.copy(alpha = 0.85f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontStyle = FontStyle.Italic,
-                    letterSpacing = 3.sp,
-                )
+            if (!slim) {
+                // Rótulo bajo la pantalla, como el de la consola original.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(22.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "EMULANINTENDO",
+                        color = tint.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontStyle = FontStyle.Italic,
+                        letterSpacing = 3.sp,
+                    )
+                }
             }
         }
     }

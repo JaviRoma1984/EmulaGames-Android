@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.emulajuegos.app.data.ConsoleDef
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.data.Game
+import com.emulajuegos.app.data.MameSupport
 import com.emulajuegos.app.data.SaveSlotStore
 import com.emulajuegos.app.data.ScreenFilter
 import com.emulajuegos.app.data.Settings
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.zip.ZipFile
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
@@ -141,6 +143,20 @@ class EmulatorSession(
 
     fun rememberTv(target: TvTarget) {
         settings.lastTv = target.toPref()
+    }
+
+    /**
+     * Por qué no se pudo abrir el juego, si se puede saber mirando sus archivos (solo MAME: el emulador
+     * solo dice «error 1», pero casi siempre es que falta la BIOS o que el .zip es de otra versión).
+     * Lee el .zip y la carpeta: llamar fuera del hilo principal.
+     */
+    fun explainLoadFailure(): String? {
+        if (console.id != Consoles.MAME.id) return null
+        val entries = runCatching {
+            ZipFile(romFile).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
+        }.getOrDefault(emptyList())
+        val folder = romFile.parentFile?.list()?.toList().orEmpty()
+        return MameSupport.explain(game.title, entries, folder)
     }
 
     private fun buildVariables(): Array<Variable> {
@@ -293,7 +309,7 @@ class EmulatorSession(
      * tocar algun boton, para no pisar un buen autoguardado con la pantalla de titulo.
      */
     fun autoSave(thumb: Bitmap?) {
-        if (!ready || destroyed || !interacted) return
+        if (!ready || destroyed || !interacted || !console.saveSlots) return // las recreativas no se guardan
         val state = runCatching { retroView.serializeState() }.getOrNull() ?: return
         if (state.isNotEmpty()) runCatching { store.saveAuto(state, thumb) }
     }
