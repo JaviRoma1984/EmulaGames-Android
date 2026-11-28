@@ -20,10 +20,14 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    `.gbc` en Game Boy Color y `.gba` en Game Boy Advance. Lo que no es de Game Boy se ignora.
    **MAME (recreativas):** los `.zip` de la carpeta salen en la tarjeta «MAME» (con el título de las más
    conocidas: `pacman.zip` → «Pac-Man»). Las ROM de MAME no se incluyen ni se descargan: tienen que ser
-   tuyas y valer para MAME 2003-Plus (la versión 0.78). Si un juego es un clon o necesita BIOS (`neogeo.zip`...), pon
-   también el `.zip` del «padre» o de la BIOS en la misma carpeta: al jugar, la app copia todos los `.zip` de
-   MAME a su caché (la primera vez tarda). Se juega con el móvil de lado: palanca a la izquierda, **MONEDA**
-   (insertar moneda) y **START**, y seis botones numerados del 1 al 6 a la derecha.
+   tuyas y valer para MAME 2003-Plus (la versión 0.78, de 2004: los `.zip` de un MAME moderno suelen no
+   valer). Si un juego es un clon o necesita BIOS, pon también el `.zip` del «padre» o de la BIOS en la misma
+   carpeta: al jugar, la app copia todos los `.zip` de MAME a su caché (la primera vez tarda). **Los juegos
+   de Neo Geo (Metal Slug, King of Fighters...) necesitan la BIOS `neogeo.zip`**: las BIOS no salen en la
+   lista, pero se usan solas. Si un juego no arranca, el aviso dice qué falta en vez de un simple «error 1»
+   (los de Atomiswave y Naomi, como `mslug6.zip`, no existen en este MAME). Se juega con el móvil de lado:
+   palanca a la izquierda, **MONEDA** (insertar moneda) y **START**, y seis botones numerados del 1 al 6 a
+   la derecha. Las recreativas no guardan la partida: no hay Guardar ni Cargar.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
    **Favoritos:** manteniendo pulsado un juego **3 segundos** se marca como favorito (una barra va
    llenando la fila mientras cuenta y vibra al llegar): pasa al principio de la lista, con una
@@ -32,8 +36,10 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    del teléfono) y los mandos debajo, colocados como en la consola original: cruceta a la izquierda, A y B
    a la derecha, Select y Start abajo. **La Game Boy Advance se juega con el móvil de lado**, como la
    consola: cruceta a la izquierda, pantalla en el medio y A, B, Select y Start a la derecha, con L y R
-   arriba; Guardar y Cargar quedan siempre a la vista en la barra de arriba. Cruceta y botones llevan
-   una línea clara alrededor para verlos bien (y se ponen blancos al pulsarlos).
+   arriba; Guardar y Cargar quedan siempre a la vista en la barra de arriba. De lado el marco es fino
+   (sin piloto ni rótulo) para que la pantalla del juego salga lo más grande posible; en MAME, sin Guardar
+   ni Cargar, la barra de arriba va encima (solo salir y menú) y la pantalla aprovecha todo el alto.
+   Cruceta y botones llevan una línea clara alrededor para verlos bien (y se ponen blancos al pulsarlos).
 4. **Guardar y Cargar** están siempre a la vista, justo debajo de la pantalla:
    - Hay **3 ranuras** por juego («Jugador 1», «Jugador 2», «Jugador 3»; se pueden renombrar con el lápiz)
      para que cada jugador tenga la suya. Cada ranura guarda **el punto exacto** de la partida
@@ -157,4 +163,5 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
 | F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
 | F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba, Guardar/Cargar en la barra de arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮ y hoja de Guardar) |
-| F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones | 🟡 (probado por mí: la tarjeta, la lista con títulos, la pantalla de lado con el mando de arcade y que el núcleo arranca y rechaza un `.zip` falso; **sin probar con una ROM real**: tu carpeta no tiene ninguna) |
+| F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones; sin Guardar/Cargar; pantalla de lado más grande; BIOS fuera de la lista y aviso de qué falta si un juego no arranca | 🟡 (en tu móvil arrancaron `pbobble` y `spang` —hay partidas autoguardadas de las 17:20—; los Metal Slug dan «error 1»: a `mslug2`, `mslug3`, `mslug4`, `mslug5` y `mslugx` les falta la BIOS `neogeo.zip`, `mslug.zip` es de un MAME más nuevo y `mslug6` no existe en este MAME; probado por mí en tu móvil: Donkey Kong sin Guardar/Cargar, el aviso de «Metal Slug 3» y el menú de salir) |
+| F16 | Pantalla del juego más grande con el móvil de lado (GBA y MAME): marco fino sin piloto ni rótulo y, en MAME, la barra de arriba encima con solo salir y menú | 🟡 (probado por mí en tu móvil: Donkey Kong y Mario Kart; falta tu visto bueno) |
