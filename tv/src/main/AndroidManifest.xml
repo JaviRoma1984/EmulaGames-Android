@@ -21,7 +21,8 @@
         android:label="@string/app_name"
         android:theme="@style/Tema.Tele">
 
-        <!-- Solo aparece en el lanzador de la tele (LEANBACK_LAUNCHER): en el movil no sale ningun icono. -->
+        <!-- LEANBACK_LAUNCHER: el lanzador de la tele (Android TV / Google TV).
+             LAUNCHER: el icono normal, para usar la app en una tablet Android. -->
         <activity
             android:name=".ReceiverActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|smallestScreenSize|density"
@@ -29,6 +30,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>

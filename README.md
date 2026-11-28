@@ -54,7 +54,14 @@ Instalar la app en una Xiaomi Mi Box / Android TV (una sola vez): en la tele, Aj
 dispositivo → Acerca de → pulsar 7 veces «Compilación»; luego Opciones para desarrolladores → Depuración
 USB. Desde el PC: `adb connect <IP de la tele>:5555` y
 `adb install tv/build/outputs/apk/debug/tv-debug.apk` (la tele pide permitir la conexión). Después se abre
-desde la lista de apps de la tele. El protocolo está en `tvlink/` y hay herramientas de prueba sin tele en
+desde la lista de apps de la tele.
+
+**Tablet Android (8.0 o superior):** vale el mismo `tv-debug.apk`; se instala con la tablet por USB
+(`adb install`) o copiando el archivo y permitiendo instalar de orígenes desconocidos, y sale con su icono
+«EmulaNintendo TV». Móvil y tablet deben estar en la misma wifi (o la tablet, conectada al punto de acceso
+del móvil; entonces puede hacer falta escribir su IP). Un iPad no vale.
+
+El protocolo está en `tvlink/` y hay herramientas de prueba sin tele en
 `tools/tele_receptor_prueba.py` (hace de tele en el PC) y `tools/tele_emisor_prueba.py` (hace de móvil).
 
 ## Cómo está hecha
@@ -119,16 +126,16 @@ probado yo en el móvil); ⬜ = sin empezar.
 
 | Fase | Qué incluye | Estado |
 |---|---|---|
-| F1 | Proyecto base: motor LibretroDroid + núcleo mGBA, icono, instalación por USB | 🟡 |
-| F2 | Pantalla principal: consolas bloqueadas hasta elegir la carpeta de juegos (paso hecho en verde), todo repartido en vertical sin scroll; la carpeta se elige ahora en el menú ⋮ (ver F12) | 🟡 |
-| F3 | Reparto automático de los juegos de la carpeta por consola (.gb / .gbc / .gba) y lista de juegos de cada una | 🟡 |
-| F4 | Pantalla de juego vertical: marco de consola a casi todo el ancho + mandos de Game Boy | 🟡 |
-| F5 | Guardar / Cargar en 3 ranuras (+ autoguardado y pila del cartucho) | 🟡 |
-| F6 | Abrir la carpeta de juegos en el explorador de archivos | 🟡 |
-| F7 | Probar con juegos reales de Game Boy | 🟡 (Bomberman GB y la demo, probados por mí) |
-| F8 | Probar con juegos reales de Game Boy Color | 🟡 (Pokémon Yellow arranca y se ve la intro, probado por mí; faltan los controles en juego) |
-| F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | 🟡 (Mario vs. Donkey Kong arranca y se ve; faltan los botones L/R en juego) |
-| F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | 🟡 |
-| F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | 🟡 (probado por mí en el móvil) |
-| F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | 🟡 (probado por mí en el móvil: menú con la carpeta elegida y sin elegir, aviso de consola bloqueada con «Elegir», abrir carpeta y selector del sistema) |
-| F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí solo en un emulador: búsqueda automática, envío y pantalla de la tele; falta probarlo en tu móvil y en tu Mi Box) |
+| F1 | Proyecto base: motor LibretroDroid + núcleo mGBA, icono, instalación por USB | ✅ |
+| F2 | Pantalla principal: consolas bloqueadas hasta elegir la carpeta de juegos (paso hecho en verde), todo repartido en vertical sin scroll; la carpeta se elige ahora en el menú ⋮ (ver F12) | ✅ |
+| F3 | Reparto automático de los juegos de la carpeta por consola (.gb / .gbc / .gba) y lista de juegos de cada una | ✅ |
+| F4 | Pantalla de juego vertical: marco de consola a casi todo el ancho + mandos de Game Boy | ✅ |
+| F5 | Guardar / Cargar en 3 ranuras (+ autoguardado y pila del cartucho) | ✅ |
+| F6 | Abrir la carpeta de juegos en el explorador de archivos | ✅ |
+| F7 | Probar con juegos reales de Game Boy | ✅ |
+| F8 | Probar con juegos reales de Game Boy Color | ✅ |
+| F9 | Probar con juegos reales de Game Boy Advance (mandos L/R) | ✅ |
+| F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | ✅ |
+| F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | ✅ |
+| F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
+| F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
