@@ -407,14 +407,14 @@ private class ArcadeGeometry(val side: PadSide, override val w: Float, override 
 
     // Las mitades del mando son más estrechas cuanto más grande es la pantalla: los botones se reparten
     // casi todo el ancho para seguir siendo cómodos de pulsar.
-    val btnR = min(w * 0.135f, h * 0.10f)
+    val btnR = min(w * 0.13f, h * 0.10f)
     val buttons: List<Pair<PadButton, Offset>> = listOf(
-        PadButton.B to Offset(w * 0.17f, h * 0.47f),
+        PadButton.B to Offset(w * 0.19f, h * 0.47f),
         PadButton.A to Offset(w * 0.50f, h * 0.44f),
-        PadButton.Y to Offset(w * 0.83f, h * 0.47f),
-        PadButton.X to Offset(w * 0.17f, h * 0.75f),
+        PadButton.Y to Offset(w * 0.81f, h * 0.47f),
+        PadButton.X to Offset(w * 0.19f, h * 0.75f),
         PadButton.L to Offset(w * 0.50f, h * 0.72f),
-        PadButton.R to Offset(w * 0.83f, h * 0.75f),
+        PadButton.R to Offset(w * 0.81f, h * 0.75f),
     )
 
     override fun hit(p: Offset): Set<PadButton> {

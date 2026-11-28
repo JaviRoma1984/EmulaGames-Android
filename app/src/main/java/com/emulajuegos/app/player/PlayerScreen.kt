@@ -469,10 +469,12 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
             containerColor = Pal.SurfaceHigh,
             title = { Text("No se pudo abrir el juego") },
             text = {
+                // Con el móvil de lado hay poco alto: si el texto no cabe, se desplaza.
                 Text(
                     hint?.let { "$it\n\n(Código de error del emulador: $code)" }
                         ?: ("El emulador devolvió el error $code. Comprueba que el archivo es un juego " +
                             "válido de ${console.name}."),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = { TextButton(onClick = onExit) { Text("Volver") } },
@@ -491,7 +493,7 @@ private suspend fun saveInto(session: EmulatorSession, slot: SlotInfo, snap: Sna
 // ====================================================================== horizontal (Game Boy Advance)
 
 // Lo que el marco fino (sin piloto ni rótulo) añade a la imagen del juego en horizontal: bisel y márgenes.
-private val FrameOverheadV = 22.dp
+private val FrameOverheadV = 28.dp
 private val FrameOverheadH = 20.dp
 
 // Alto de la barra de arriba en horizontal.
