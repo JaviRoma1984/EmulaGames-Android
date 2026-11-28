@@ -22,9 +22,12 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    **Favoritos:** manteniendo pulsado un juego **3 segundos** se marca como favorito (una barra va
    llenando la fila mientras cuenta y vibra al llegar): pasa al principio de la lista, con una
    estrella. Repitiéndolo se quita y vuelve a su sitio por orden alfabético.
-3. **Juega** con la pantalla arriba (el marco ocupa casi todo el ancho del teléfono) y los mandos
-   debajo, colocados como en la consola original: cruceta a la izquierda, A y B a la derecha, Select y
-   Start abajo (en la Advance, además, L y R arriba).
+3. **Juega**. En Game Boy y Game Boy Color, con la pantalla arriba (el marco ocupa casi todo el ancho
+   del teléfono) y los mandos debajo, colocados como en la consola original: cruceta a la izquierda, A y B
+   a la derecha, Select y Start abajo. **La Game Boy Advance se juega con el móvil de lado**, como la
+   consola: cruceta a la izquierda, pantalla en el medio y A, B, Select y Start a la derecha, con L y R
+   arriba; Guardar y Cargar quedan siempre a la vista en la barra de arriba. Cruceta y botones llevan
+   una línea clara alrededor para verlos bien (y se ponen blancos al pulsarlos).
 4. **Guardar y Cargar** están siempre a la vista, justo debajo de la pantalla:
    - Hay **3 ranuras** por juego («Jugador 1», «Jugador 2», «Jugador 3»; se pueden renombrar con el lápiz)
      para que cada jugador tenga la suya. Cada ranura guarda **el punto exacto** de la partida
@@ -139,3 +142,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | ✅ |
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
 | F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
+| F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba, Guardar/Cargar en la barra de arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮ y hoja de Guardar) |

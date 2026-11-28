@@ -1,5 +1,6 @@
 package com.emulajuegos.app.player
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -14,7 +15,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -78,7 +83,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,8 +111,9 @@ private enum class SheetMode { SAVE, LOAD }
 private val dateTimeFormat = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale("es", "ES"))
 
 /**
- * Pantalla de juego en vertical, como una Game Boy:
+ * Pantalla de juego. Game Boy y Game Boy Color, en vertical, como la consola:
  *   barra superior  ->  pantalla cuadrada  ->  Guardar / Cargar  ->  mandos.
+ * Game Boy Advance, con el movil de lado ([LandscapePlayer]): cruceta, pantalla y botones en fila.
  */
 @Composable
 fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
@@ -155,69 +163,107 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
 
     BackHandler { requestExit() }
 
+    // La Game Boy Advance se juega con el movil de lado (GameActivity gira la pantalla).
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /** Guardar: se captura el estado ahora mismo y se abre la hoja de ranuras. */
+    fun doSave() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val snap = session.takeSnapshot()
+            busy = false
+            if (snap == null) {
+                message = "No se pudo guardar ahora mismo"
+            } else {
+                snapshot = snap
+                sheet = SheetMode.SAVE
+            }
+        }
+    }
+
+    fun doLoad() {
+        sheet = SheetMode.LOAD
+    }
+
+    // Opciones del menu de tres puntos: las mismas en vertical y en horizontal.
+    val menuContent: @Composable () -> Unit = {
+        DropdownMenuItem(
+            text = { Text("Reiniciar juego") },
+            leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
+            onClick = { menuOpen = false; confirmReset = true },
+            colors = menuColors(),
+        )
+        DropdownMenuItem(
+            text = { Text("Imagen y colores") },
+            leadingIcon = { Icon(Icons.Rounded.Palette, null) },
+            onClick = { menuOpen = false; showDisplay = true },
+            colors = menuColors(),
+        )
+        DropdownMenuItem(
+            text = { Text(if (session.tv.active) "Enviando a la tele…" else "Enviar a la tele") },
+            leadingIcon = {
+                Icon(
+                    if (session.tv.active) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                    null,
+                    tint = if (session.tv.active) Pal.Good else Pal.TextDim,
+                )
+            },
+            onClick = { menuOpen = false; showTv = true },
+            colors = menuColors(),
+        )
+        DropdownMenuItem(
+            text = { Text(if (session.muted) "Activar sonido" else "Silenciar") },
+            leadingIcon = {
+                Icon(
+                    if (session.muted) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                    null,
+                )
+            },
+            onClick = { menuOpen = false; session.applyMuted(!session.muted) },
+            colors = menuColors(),
+        )
+        DropdownMenuItem(
+            text = { Text(if (session.fast) "Velocidad normal" else "Avance rápido x2") },
+            leadingIcon = { Icon(Icons.Rounded.Speed, null) },
+            onClick = { menuOpen = false; session.applyFast(!session.fast) },
+            colors = menuColors(),
+        )
+        DropdownMenuItem(
+            text = { Text("Salir del juego") },
+            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null) },
+            onClick = { menuOpen = false; requestExit() },
+            colors = menuColors(),
+        )
+    }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Pal.Bg),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        if (landscape) {
+            LandscapePlayer(
+                session = session,
+                onBack = { requestExit() },
+                menuOpen = menuOpen,
+                onMenuOpen = { menuOpen = it },
+                onSave = ::doSave,
+                onLoad = ::doLoad,
+                menuContent = menuContent,
+            )
+        }
+        if (!landscape) Column(Modifier.fillMaxSize()) {
             TopBar(
                 title = session.game.title,
                 subtitle = console.name,
                 onBack = { requestExit() },
                 menuOpen = menuOpen,
                 onMenuOpen = { menuOpen = it },
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Reiniciar juego") },
-                    leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
-                    onClick = { menuOpen = false; confirmReset = true },
-                    colors = menuColors(),
-                )
-                DropdownMenuItem(
-                    text = { Text("Imagen y colores") },
-                    leadingIcon = { Icon(Icons.Rounded.Palette, null) },
-                    onClick = { menuOpen = false; showDisplay = true },
-                    colors = menuColors(),
-                )
-                DropdownMenuItem(
-                    text = { Text(if (session.tv.active) "Enviando a la tele…" else "Enviar a la tele") },
-                    leadingIcon = {
-                        Icon(
-                            if (session.tv.active) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
-                            null,
-                            tint = if (session.tv.active) Pal.Good else Pal.TextDim,
-                        )
-                    },
-                    onClick = { menuOpen = false; showTv = true },
-                    colors = menuColors(),
-                )
-                DropdownMenuItem(
-                    text = { Text(if (session.muted) "Activar sonido" else "Silenciar") },
-                    leadingIcon = {
-                        Icon(
-                            if (session.muted) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
-                            null,
-                        )
-                    },
-                    onClick = { menuOpen = false; session.applyMuted(!session.muted) },
-                    colors = menuColors(),
-                )
-                DropdownMenuItem(
-                    text = { Text(if (session.fast) "Velocidad normal" else "Avance rápido x2") },
-                    leadingIcon = { Icon(Icons.Rounded.Speed, null) },
-                    onClick = { menuOpen = false; session.applyFast(!session.fast) },
-                    colors = menuColors(),
-                )
-                DropdownMenuItem(
-                    text = { Text("Salir del juego") },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ExitToApp, null) },
-                    onClick = { menuOpen = false; requestExit() },
-                    colors = menuColors(),
-                )
-            }
+                menuContent = menuContent,
+            )
 
-            ScreenFrame(session)
+            ScreenFrame(session, Modifier.padding(horizontal = 4.dp).fillMaxWidth())
 
             Row(
                 Modifier
@@ -230,27 +276,13 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
                     icon = { Icon(Icons.Rounded.Save, null) },
                     accent = console.colorStart,
                     modifier = Modifier.weight(1f),
-                ) {
-                    if (!busy) {
-                        busy = true
-                        scope.launch {
-                            val snap = session.takeSnapshot()
-                            busy = false
-                            if (snap == null) {
-                                message = "No se pudo guardar ahora mismo"
-                            } else {
-                                snapshot = snap
-                                sheet = SheetMode.SAVE
-                            }
-                        }
-                    }
-                }
+                ) { doSave() }
                 ActionButton(
                     label = "Cargar",
                     icon = { Icon(Icons.Rounded.FolderOpen, null) },
                     accent = console.colorStart,
                     modifier = Modifier.weight(1f),
-                ) { sheet = SheetMode.LOAD }
+                ) { doLoad() }
             }
 
             // Cuerpo de la consola: aqui van los mandos.
@@ -445,6 +477,148 @@ private suspend fun saveInto(session: EmulatorSession, slot: SlotInfo, snap: Sna
     }
 }
 
+// ====================================================================== horizontal (Game Boy Advance)
+
+// Lo que el marco de la pantalla añade a la imagen del juego (piloto, bisel, rótulo y márgenes).
+private val FrameOverheadV = 72.dp
+private val FrameOverheadH = 24.dp
+
+/**
+ * Game Boy Advance con el móvil de lado, como la consola original: la cruceta a la izquierda, la
+ * pantalla en el medio y los botones (A, B, Select y Start) a la derecha, con L y R arriba.
+ * Guardar y Cargar siguen siempre a la vista, en la barra de arriba.
+ */
+@Composable
+private fun LandscapePlayer(
+    session: EmulatorSession,
+    onBack: () -> Unit,
+    menuOpen: Boolean,
+    onMenuOpen: (Boolean) -> Unit,
+    onSave: () -> Unit,
+    onLoad: () -> Unit,
+    menuContent: @Composable () -> Unit,
+) {
+    val console = session.console
+    // Cada mitad del mando avisa de lo suyo; al juego le llega siempre el conjunto completo.
+    val left = remember { mutableStateOf(emptySet<PadButton>()) }
+    val right = remember { mutableStateOf(emptySet<PadButton>()) }
+
+    Column(Modifier.fillMaxSize().displayCutoutPadding()) {
+        LandscapeTopBar(
+            title = session.game.title,
+            subtitle = console.name,
+            accent = console.colorStart,
+            onBack = onBack,
+            onSave = onSave,
+            onLoad = onLoad,
+            menuOpen = menuOpen,
+            onMenuOpen = onMenuOpen,
+            menuContent = menuContent,
+        )
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color(0xFF171A27), Color(0xFF10121B)))),
+        ) {
+            // La pantalla ocupa todo el alto que hay (con su marco) y, como mucho, ~60 % del ancho; el
+            // resto del ancho se reparte a partes iguales entre la cruceta y los botones.
+            val aspect = console.screenAspect
+            val screenH = minOf(maxHeight - FrameOverheadV, (maxWidth * 0.62f - FrameOverheadH) / aspect)
+                .coerceAtLeast(80.dp)
+            val frameW = screenH * aspect + FrameOverheadH
+            val panelW = (maxWidth - frameW) / 2
+
+            Row(Modifier.fillMaxSize()) {
+                GamePadSide(
+                    side = PadSide.LEFT,
+                    onButtons = {
+                        left.value = it
+                        session.setPressed(it + right.value)
+                    },
+                    modifier = Modifier.width(panelW).fillMaxHeight(),
+                )
+                Box(Modifier.width(frameW).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    ScreenFrame(session, Modifier.fillMaxWidth())
+                }
+                GamePadSide(
+                    side = PadSide.RIGHT,
+                    onButtons = {
+                        right.value = it
+                        session.setPressed(left.value + it)
+                    },
+                    modifier = Modifier.width(panelW).fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+/** Barra de arriba, más baja, con Guardar y Cargar siempre a mano junto al menú de tres puntos. */
+@Composable
+private fun LandscapeTopBar(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onLoad: () -> Unit,
+    menuOpen: Boolean,
+    onMenuOpen: (Boolean) -> Unit,
+    menuContent: @Composable () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Salir", tint = Pal.Text)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Pal.Text,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(subtitle, fontSize = 11.sp, color = Pal.TextDim)
+        }
+        CompactAction("Guardar", Icons.Rounded.Save, accent, onSave)
+        Spacer(Modifier.width(8.dp))
+        CompactAction("Cargar", Icons.Rounded.FolderOpen, accent, onLoad)
+        Box {
+            IconButton(onClick = { onMenuOpen(true) }) {
+                Icon(Icons.Rounded.MoreVert, "Menú", tint = Pal.Text)
+            }
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { onMenuOpen(false) },
+                containerColor = Pal.SurfaceHigh,
+            ) { menuContent() }
+        }
+    }
+}
+
+@Composable
+private fun CompactAction(label: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.height(38.dp),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = accent.copy(alpha = 0.22f),
+            contentColor = Pal.Text,
+        ),
+    ) {
+        Icon(icon, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 // ====================================================================== barra superior
 
 @Composable
@@ -505,7 +679,7 @@ private fun TopBar(
  * La imagen conserva su proporción.
  */
 @Composable
-private fun ScreenFrame(session: EmulatorSession) {
+private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier) {
     val console = session.console
     val tint = console.colorStart
     val bodyShape = RoundedCornerShape(26.dp)
@@ -514,9 +688,7 @@ private fun ScreenFrame(session: EmulatorSession) {
     val bezelShape = RoundedCornerShape(12.dp)
 
     Box(
-        Modifier
-            .padding(horizontal = 4.dp)
-            .fillMaxWidth()
+        modifier
             .shadow(16.dp, bodyShape, ambientColor = tint, spotColor = tint)
             .clip(bodyShape)
             .background(Brush.verticalGradient(listOf(bodyTop, bodyBottom)))
