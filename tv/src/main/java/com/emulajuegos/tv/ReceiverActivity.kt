@@ -6,9 +6,11 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.SurfaceHolder
@@ -50,6 +52,15 @@ class ReceiverActivity : Activity(), FrameServer.Listener {
     @Volatile private var surfaceReady = false
     @Volatile private var receiving = false
     private val hideChip = Runnable { titleChip.visibility = View.GONE }
+
+    /** Cómo se llama este aparato para el usuario («Xiaomi Pad 6», «Mi Box»...): lo que sale en la lista del móvil. */
+    private val deviceName: String by lazy {
+        (try {
+            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+        } catch (e: Exception) {
+            null
+        })?.takeIf { it.isNotBlank() } ?: Build.MODEL
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,8 +128,8 @@ class ReceiverActivity : Activity(), FrameServer.Listener {
         receiving = false
         showWaiting("Esperando al móvil…")
         addressText.text = describeAddresses()
-        server = FrameServer(TvProtocol.DEFAULT_PORT, this).also { it.start() }
-        announcer = TvAnnouncer(this, TvProtocol.DEFAULT_PORT).also { it.start() }
+        server = FrameServer(TvProtocol.DEFAULT_PORT, deviceName, this).also { it.start() }
+        announcer = TvAnnouncer(this, TvProtocol.DEFAULT_PORT, deviceName).also { it.start() }
     }
 
     override fun onStop() {

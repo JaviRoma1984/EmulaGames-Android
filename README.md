@@ -48,10 +48,16 @@ en «Game Boy Advance».
 
 ## Enviar el juego a la tele (Android TV / Google TV)
 
-Desde un juego: menú ⋮ → **«Enviar a la tele»**. La app busca por wifi las teles que tengan abierta la
-app **EmulaNintendo TV** (módulo `tv`) y les manda la imagen del juego (~30 fotogramas por segundo, JPEG por
-TCP, puerto 38650). Los mandos siguen en el móvil y **el sonido sigue saliendo por el móvil**. Si la tele no
-aparece en la lista, se escribe su dirección IP (la enseña la pantalla de espera de la app de la tele).
+Desde un juego: menú ⋮ → **«Enviar a la tele»**. La app busca por wifi los aparatos (tele, tablet) que
+tengan abierta la app **EmulaNintendo TV** (módulo `tv`) y les manda la imagen del juego (~30 fotogramas por
+segundo, JPEG por TCP, puerto 38650). Los mandos siguen en el móvil y **el sonido sigue saliendo por el
+móvil**. La lista solo enseña aparatos con esa app **abierta**; no detecta teles o Chromecast en general.
+
+La búsqueda usa dos métodos a la vez, porque cada uno falla en algunas redes: los anuncios automáticos
+(NSD/mDNS) y recorrer las direcciones de la wifi preguntando si ahí hay una app de la tele (así sale aunque el
+router no deje pasar los anuncios, y con el nombre del aparato). El botón «Buscar otra vez» repite la búsqueda.
+Si aun así no aparece (red de invitados o router con «aislamiento de clientes»), se escribe su dirección IP, que
+enseña la pantalla de espera de la app de la tele.
 
 Instalar la app en una Xiaomi Mi Box / Android TV (una sola vez): en la tele, Ajustes → Preferencias del
 dispositivo → Acerca de → pulsar 7 veces «Compilación»; luego Opciones para desarrolladores → Depuración

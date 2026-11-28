@@ -3,7 +3,6 @@ package com.emulajuegos.tv
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.os.Build
 import com.emulajuegos.tvlink.TvProtocol
 
 /**
@@ -11,7 +10,7 @@ import com.emulajuegos.tvlink.TvProtocol
  * dirección. Si la red no deja pasar estos anuncios, el móvil aún puede conectar escribiendo la IP,
  * que la pantalla de espera enseña.
  */
-class TvAnnouncer(context: Context, private val port: Int) {
+class TvAnnouncer(context: Context, private val port: Int, private val name: String) {
 
     private val nsd = context.applicationContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     private var listener: NsdManager.RegistrationListener? = null
@@ -19,7 +18,7 @@ class TvAnnouncer(context: Context, private val port: Int) {
     fun start() {
         if (listener != null) return
         val info = NsdServiceInfo().apply {
-            serviceName = "EmulaNintendo TV (${Build.MODEL})"
+            serviceName = name
             serviceType = TvProtocol.SERVICE_TYPE
             port = this@TvAnnouncer.port
         }

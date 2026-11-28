@@ -18,6 +18,8 @@ import java.net.Socket
  */
 class FrameServer(
     private val port: Int,
+    /** Cómo se llama este aparato: es lo que el móvil enseña en su lista. */
+    private val name: String,
     private val listener: Listener,
 ) {
     interface Listener {
@@ -73,10 +75,6 @@ class FrameServer(
             } catch (e: IOException) {
                 break // stop() cierra el servidor y acaba aquí
             }
-            synchronized(lock) {
-                current?.closeQuietly() // un móvil nuevo sustituye al anterior
-                current = client
-            }
             Thread({ serve(client) }, "emulanintendo-conexion").apply { isDaemon = true }.start()
         }
         socket.closeQuietly()
@@ -86,9 +84,23 @@ class FrameServer(
         try {
             client.tcpNoDelay = true
             client.receiveBufferSize = 256 * 1024
+            client.soTimeout = INTRO_TIMEOUT_MS // quien conecta tiene que presentarse enseguida
             val input = BufferedInputStream(client.getInputStream(), 64 * 1024)
             val reader = TvProtocol.Reader(input)
-            reader.header()
+            when (reader.intro()) {
+                TvProtocol.Intro.PROBE -> {
+                    // Solo pregunta «¿quién eres?» (la búsqueda por la red): se contesta y se cierra, sin
+                    // molestar a quien esté mandando el juego.
+                    TvProtocol.writeProbeReply(client.getOutputStream(), name)
+                    return
+                }
+                TvProtocol.Intro.STREAM -> Unit
+            }
+            client.soTimeout = 0
+            synchronized(lock) {
+                current?.closeQuietly() // un móvil nuevo sustituye al anterior
+                current = client
+            }
 
             val options = BitmapFactory.Options().apply { inMutable = true }
             var reusable: Bitmap? = null
@@ -136,6 +148,9 @@ class FrameServer(
     private companion object {
         /** Como mucho este rato sin pintar aunque lleguen fotogramas más deprisa de lo que se descodifican. */
         const val MAX_SKIP_MS = 80L
+
+        /** Tiempo para que quien conecta diga qué es (emisor o pregunta); si no, se cierra. */
+        const val INTRO_TIMEOUT_MS = 3000
     }
 }
 

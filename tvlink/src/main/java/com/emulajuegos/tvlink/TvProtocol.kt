@@ -37,6 +37,41 @@ object TvProtocol {
     const val TYPE_BYE = 3
 
     private val MAGIC = byteArrayOf('E'.code.toByte(), 'M'.code.toByte(), 'N'.code.toByte(), 'T'.code.toByte())
+    private val MAGIC_PROBE = byteArrayOf('E'.code.toByte(), 'M'.code.toByte(), 'N'.code.toByte(), 'Q'.code.toByte())
+    private val MAGIC_REPLY = byteArrayOf('E'.code.toByte(), 'M'.code.toByte(), 'N'.code.toByte(), 'R'.code.toByte())
+
+    /** Lo primero que dice quien conecta: va a mandar el juego, o solo pregunta «¿hay una tele ahí?». */
+    enum class Intro { STREAM, PROBE }
+
+    /** La pregunta «¿hay una app de la tele ahí?»: así se encuentran los aparatos recorriendo la red. */
+    fun writeProbe(out: OutputStream) {
+        DataOutputStream(out).apply {
+            write(MAGIC_PROBE)
+            writeByte(VERSION)
+            flush()
+        }
+    }
+
+    /** La respuesta de la app de la tele a esa pregunta: cómo se llama el aparato. */
+    fun writeProbeReply(out: OutputStream, name: String) {
+        DataOutputStream(out).apply {
+            write(MAGIC_REPLY)
+            writeByte(VERSION)
+            writeUTF(name.take(60))
+            flush()
+        }
+    }
+
+    /** Lee la respuesta; lanza [IOException] si lo que contesta no es la app de la tele de EmulaNintendo. */
+    fun readProbeReply(input: InputStream): String {
+        val data = DataInputStream(input)
+        val magic = ByteArray(MAGIC_REPLY.size)
+        data.readFully(magic)
+        if (!magic.contentEquals(MAGIC_REPLY)) throw IOException("No es la app de la tele de EmulaNintendo")
+        val version = data.readUnsignedByte()
+        if (version != VERSION) throw IOException("Versión del protocolo no compatible: $version (esta app usa la $VERSION)")
+        return data.readUTF()
+    }
 
     /** Datos del juego que se envía: la tele los enseña un momento al empezar. */
     class Hello(val title: String, val console: String, val width: Int, val height: Int) {
@@ -93,13 +128,26 @@ object TvProtocol {
     class Reader(input: InputStream) {
         private val data = DataInputStream(input)
 
-        /** Comprueba la cabecera; lanza [IOException] si quien conecta no es un emisor de EmulaNintendo. */
-        fun header() {
+        /**
+         * Lee cómo se presenta quien conecta: un emisor que va a mandar el juego ([Intro.STREAM]) o alguien
+         * que solo pregunta ([Intro.PROBE]). Lanza [IOException] si no es de EmulaNintendo.
+         */
+        fun intro(): Intro {
             val magic = ByteArray(MAGIC.size)
             data.readFully(magic)
-            if (!magic.contentEquals(MAGIC)) throw IOException("No es un emisor de EmulaNintendo")
+            val kind = when {
+                magic.contentEquals(MAGIC) -> Intro.STREAM
+                magic.contentEquals(MAGIC_PROBE) -> Intro.PROBE
+                else -> throw IOException("No es un emisor de EmulaNintendo")
+            }
             val version = data.readUnsignedByte()
             if (version != VERSION) throw IOException("Versión del protocolo no compatible: $version (esta app usa la $VERSION)")
+            return kind
+        }
+
+        /** Comprueba la cabecera de un emisor; lanza [IOException] si quien conecta no lo es. */
+        fun header() {
+            if (intro() != Intro.STREAM) throw IOException("Se esperaba un emisor, no una pregunta")
         }
 
         fun next(): Message {

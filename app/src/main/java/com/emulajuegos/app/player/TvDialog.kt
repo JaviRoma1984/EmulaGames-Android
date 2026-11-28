@@ -93,7 +93,7 @@ fun TvDialog(
                     )
                 } else {
                     Text(
-                        "Abre «EmulaNintendo TV» en la tele (el móvil y la tele, en la misma wifi) y elígela:",
+                        "Abre «EmulaNintendo TV» en la tele o la tablet (con el móvil, en la misma wifi) y elígela:",
                         fontSize = 14.sp, color = Pal.TextDim,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -103,17 +103,22 @@ fun TvDialog(
                     if (lastTv != null && found.none { it.host == lastTv.host }) {
                         TvRow("Última vez: ${lastTv.name}", lastTv.host) { onConnect(lastTv) }
                     }
-                    if (found.isEmpty()) {
+                    if (discovery.searching) {
                         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (discovery.searching) {
-                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Pal.Accent)
-                                Spacer(Modifier.width(10.dp))
-                            }
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Pal.Accent)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Buscando en tu wifi…", fontSize = 14.sp, color = Pal.TextDim)
+                        }
+                    } else {
+                        if (found.isEmpty()) {
                             Text(
-                                if (discovery.searching) "Buscando teles…" else "No encuentro ninguna tele",
-                                fontSize = 14.sp, color = Pal.TextDim,
+                                "No encuentro ninguna. Comprueba que «EmulaNintendo TV» está abierta en la tele o la " +
+                                    "tablet y que está en la misma wifi que el móvil (no en una red de invitados).",
+                                fontSize = 13.sp, color = Pal.TextDim,
+                                modifier = Modifier.padding(vertical = 6.dp),
                             )
                         }
+                        TextButton(onClick = { discovery.refresh() }) { Text("Buscar otra vez") }
                     }
 
                     Spacer(Modifier.height(10.dp))
