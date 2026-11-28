@@ -36,17 +36,18 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    del teléfono) y los mandos debajo, colocados como en la consola original: cruceta a la izquierda, A y B
    a la derecha, Select y Start abajo. **La Game Boy Advance se juega con el móvil de lado**, como la
    consola: cruceta a la izquierda, pantalla en el medio y A, B, Select y Start a la derecha, con L y R
-   arriba; Guardar y Cargar quedan siempre a la vista en la barra de arriba. De lado el marco es fino
-   (sin piloto ni rótulo) para que la pantalla del juego salga lo más grande posible; en MAME, sin Guardar
-   ni Cargar, la barra de arriba va encima (solo salir y menú) y la pantalla aprovecha todo el alto.
-   Cruceta y botones llevan una línea clara alrededor para verlos bien (y se ponen blancos al pulsarlos).
-4. **Guardar y Cargar** están siempre a la vista, justo debajo de la pantalla:
-   - Hay **3 ranuras** por juego («Jugador 1», «Jugador 2», «Jugador 3»; se pueden renombrar con el lápiz)
-     para que cada jugador tenga la suya. Cada ranura guarda **el punto exacto** de la partida
-     (con su captura de pantalla, la fecha y la hora) y se recupera con «Cargar».
-   - Si la ranura ya tenía una partida, pregunta antes de sobrescribirla.
-   - Al salir se hace además un **autoguardado** (aparece en «Cargar»). Las partidas que el
-     propio juego guarda con su menú (la «pila» del cartucho) también se conservan solas.
+   arriba. De lado el marco es fino (sin piloto ni rótulo) y la barra de arriba va encima (solo salir y
+   menú, en las esquinas), así la pantalla del juego usa todo el alto. Cruceta y botones llevan una línea
+   clara alrededor para verlos bien (y se ponen blancos al pulsarlos).
+4. **No hay botones de Guardar ni Cargar: la partida se guarda sola.**
+   - Al salir (o al irse la app a segundo plano) se guarda **el momento exacto**, y al volver a abrir el
+     juego **continúa justo donde lo dejaste**. Para empezar desde la pantalla de inicio, «Reiniciar
+     juego» del menú ⋮.
+   - Las partidas que el propio juego guarda con su menú (la «pila» del cartucho: Pokémon, Zelda...)
+     funcionan como en la consola original y también se conservan solas.
+   - Si el cartucho se guardó después del último autoguardado, no se continúa desde ese autoguardado
+     (sería volver atrás): el juego empieza normal y eliges «continuar» en su propio menú.
+   - Las recreativas (MAME) no guardan la partida.
 5. En el menú ⋮: reiniciar, imagen y colores (verde clásico, Pocket, Light o grises; filtro nítido,
    suave o rejilla LCD), silenciar y avance rápido x2.
 
@@ -94,12 +95,12 @@ El protocolo está en `tvlink/` y hay herramientas de prueba sin tele en
 | Núcleo | [mGBA](https://github.com/libretro/mgba) (Game Boy, Color y Advance), `app/src/main/jniLibs/arm64-v8a/libmgba_libretro_android.so` — ver [cores/LEEME.md](cores/LEEME.md) |
 | Núcleo MAME | [MAME 2003-Plus](https://github.com/libretro/mame2003-plus-libretro) (recreativas), `app/src/main/jniLibs/arm64-v8a/libmame2003_plus_libretro_android.so` (44 MB) — ver [cores/LEEME.md](cores/LEEME.md) |
 | Carpeta de juegos | Selector de carpetas del sistema con permiso persistente (sin permisos especiales de almacenamiento). Para jugar, el juego se copia una vez a la caché de la app, porque el núcleo necesita un archivo de verdad |
-| Guardado | Estado completo del emulador (gzip) + miniatura + nombre/fecha por ranura, en el almacenamiento privado de la app (`files/partidas/<juego>/`) |
+| Guardado | Autoguardado (estado completo del emulador, gzip) y pila del cartucho, en el almacenamiento privado de la app (`files/partidas/<juego>/`) |
 
 ```
 app/src/main/java/com/emulajuegos/app/
   MainActivity.kt          pantalla principal (consolas -> juegos; la carpeta se elige en el menú ⋮)
-  data/                    consolas, carpeta enlazada (LinkedFolder), biblioteca (GameLibrary), ranuras, ajustes
+  data/                    consolas, carpeta enlazada (LinkedFolder), biblioteca (GameLibrary), partidas (GameSaves), ajustes
   ui/                      pantalla principal (ConsoleListScreen), lista de juegos, navegación (HomeHost)
   player/                  GameActivity, EmulatorSession (motor), PlayerScreen (marco y menús), GamePad (mandos táctiles)
 tools/                     generadores de las ROM de demostración (Python)
@@ -120,7 +121,7 @@ consola y sirven para probar sin ninguna ROM comercial:
   a cero; ocho casillas se iluminan al pulsar cada botón.
 - **Game Boy Advance** (`python tools/crear_demo_gba.py`): un mando dibujado con las 10 teclas
   (L y R incluidas), cada una se ilumina de un color al pulsarla, y una barra de fotogramas que
-  sirve para comprobar que «Cargar» devuelve la partida al punto guardado.
+  sirve para comprobar que el juego continúa donde se dejó.
 
 ## Compilar e instalar
 
@@ -153,7 +154,7 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F2 | Pantalla principal: consolas bloqueadas hasta elegir la carpeta de juegos (paso hecho en verde), todo repartido en vertical sin scroll; la carpeta se elige ahora en el menú ⋮ (ver F12) | ✅ |
 | F3 | Reparto automático de los juegos de la carpeta por consola (.gb / .gbc / .gba) y lista de juegos de cada una | ✅ |
 | F4 | Pantalla de juego vertical: marco de consola a casi todo el ancho + mandos de Game Boy | ✅ |
-| F5 | Guardar / Cargar en 3 ranuras (+ autoguardado y pila del cartucho) | ✅ |
+| F5 | Guardado de partidas: Guardar / Cargar en 3 ranuras + autoguardado + pila del cartucho (los botones los sustituye F17) | ✅ |
 | F6 | Abrir la carpeta de juegos en el explorador de archivos | ✅ |
 | F7 | Probar con juegos reales de Game Boy | ✅ |
 | F8 | Probar con juegos reales de Game Boy Color | ✅ |
@@ -162,6 +163,7 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | ✅ |
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
 | F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
-| F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba, Guardar/Cargar en la barra de arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮ y hoja de Guardar) |
+| F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮) |
 | F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones; sin Guardar/Cargar; pantalla de lado más grande; BIOS fuera de la lista y aviso de qué falta si un juego no arranca | 🟡 (en tu móvil arrancaron `pbobble` y `spang` —hay partidas autoguardadas de las 17:20—; los Metal Slug dan «error 1»: a `mslug2`, `mslug3`, `mslug4`, `mslug5` y `mslugx` les falta la BIOS `neogeo.zip`, `mslug.zip` es de un MAME más nuevo y `mslug6` no existe en este MAME; probado por mí en tu móvil: Donkey Kong sin Guardar/Cargar, el aviso de «Metal Slug 3» y el menú de salir) |
-| F16 | Pantalla del juego más grande con el móvil de lado (GBA y MAME): marco fino sin piloto ni rótulo y, en MAME, la barra de arriba encima con solo salir y menú | 🟡 (probado por mí en tu móvil: Donkey Kong y Mario Kart; falta tu visto bueno) |
+| F16 | Pantalla del juego más grande con el móvil de lado (GBA y MAME): marco fino sin piloto ni rótulo y la barra de arriba encima con solo salir y menú | 🟡 (probado por mí en tu móvil: Donkey Kong, Mario Kart y Super Mario Advance 2; falta tu visto bueno) |
+| F17 | Sin botones de Guardar ni Cargar en ninguna consola: la partida se guarda sola al salir y el juego continúa donde lo dejaste (la pila del cartucho sigue como en el original; «Reiniciar juego» empieza de cero) | 🟡 (probado por mí en tu móvil: Tetris 2 volvió con el cursor en VERSUS y Super Mario Advance 2 continuó en «Isla de Yoshi 2»; pantallas sin botones en Game Boy y Advance; falta tu visto bueno) |

@@ -117,7 +117,7 @@ class GameLibrary(private val context: Context) {
             if (!legacy.exists()) continue
             val id = "${c.id}/${legacy.name}"
             legacy.delete()
-            SaveSlotStore.deleteAllFor(context, id)
+            GameSaves.deleteAllFor(context, id)
             editor.remove(playedKey(id))
             favorites.remove(id)
         }
@@ -249,7 +249,7 @@ class GameLibrary(private val context: Context) {
     fun delete(game: Game) {
         val internal = game.file ?: return
         internal.delete()
-        SaveSlotStore.deleteAllFor(context, game.id)
+        GameSaves.deleteAllFor(context, game.id)
         val editor = prefs.edit().remove(playedKey(game.id))
         prefs.getStringSet("favoritos", emptySet())?.let { favs ->
             if (game.id in favs) editor.putStringSet("favoritos", favs.toMutableSet().apply { remove(game.id) })

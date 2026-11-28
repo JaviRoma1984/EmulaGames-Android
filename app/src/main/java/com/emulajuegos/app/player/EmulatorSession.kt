@@ -3,7 +3,6 @@ package com.emulajuegos.app.player
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Looper
 import android.view.KeyEvent
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
@@ -17,8 +16,8 @@ import androidx.lifecycle.lifecycleScope
 import com.emulajuegos.app.data.ConsoleDef
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.data.Game
+import com.emulajuegos.app.data.GameSaves
 import com.emulajuegos.app.data.MameSupport
-import com.emulajuegos.app.data.SaveSlotStore
 import com.emulajuegos.app.data.ScreenFilter
 import com.emulajuegos.app.data.Settings
 import com.emulajuegos.app.tv.TvSender
@@ -37,10 +36,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
 import kotlin.coroutines.resume
-import kotlin.math.roundToInt
-
-/** Instantanea de la partida: estado del emulador + captura de pantalla del mismo instante. */
-class Snapshot(val state: ByteArray, val thumb: Bitmap?)
 
 fun ScreenFilter.toShader(): ShaderConfig = when (this) {
     ScreenFilter.SHARP -> ShaderConfig.Sharp
@@ -50,10 +45,11 @@ fun ScreenFilter.toShader(): ShaderConfig = when (this) {
 
 /**
  * Una partida en marcha: crea la vista del emulador (LibretroDroid), la pausa y
- * reanuda, guarda/recupera el estado y vuelca la "bateria" del cartucho a disco.
+ * reanuda, guarda el estado al salir, lo recupera al abrir el juego (continua donde se dejo) y
+ * vuelca la "bateria" del cartucho a disco.
  *
  * Es su propio [LifecycleOwner] (no el de la Activity) para poder pausar el juego
- * mientras el usuario elige ranura o abre un menu, sin que la Activity se entere:
+ * mientras el usuario abre un menu, sin que la Activity se entere:
  * LibretroDroid pausa video y audio cuando su ciclo de vida baja a STARTED.
  */
 class EmulatorSession(
@@ -67,7 +63,7 @@ class EmulatorSession(
     override val lifecycle: Lifecycle get() = registry
 
     val console: ConsoleDef = game.console
-    val store = SaveSlotStore(activity, game)
+    val store = GameSaves(activity, game)
     private val settings = Settings(activity)
 
     // ---- estado que observa la interfaz ----
@@ -94,6 +90,10 @@ class EmulatorSession(
     @Volatile private var destroyed = false
     private var activityResumed = false
     private var interacted = false
+    /** Hay una partida autoguardada que recuperar cuando el juego pinte su primer fotograma. */
+    private var pendingResume = console.resumable && store.canResume()
+    /** Mientras se recupera la partida el juego se queda en pausa (sin enseñar «PAUSA»). */
+    private var resuming = false
     private var pressed: Set<PadButton> = emptySet()
     private var lastSram: ByteArray?
     private var flusher: Job? = null
@@ -172,7 +172,14 @@ class EmulatorSession(
         activity.lifecycleScope.launch {
             retroView.getGLRetroEvents().collect { event ->
                 if (!ready) ready = true // la superficie se crea cuando el juego ya esta cargado
-                if (!started && event is GLRetroView.GLRetroEvents.FrameRendered) started = true
+                if (!started && !resuming && event is GLRetroView.GLRetroEvents.FrameRendered) {
+                    if (pendingResume) {
+                        pendingResume = false
+                        resumeFromAutosave()
+                    } else {
+                        started = true
+                    }
+                }
             }
         }
         activity.lifecycleScope.launch {
@@ -202,7 +209,7 @@ class EmulatorSession(
         flusher?.cancel()
         // Todo lo que no se guarda ahora se pierde si el movil mata la app en segundo plano.
         flushSram()
-        autoSave(null)
+        autoSave()
     }
 
     fun release() {
@@ -222,7 +229,25 @@ class EmulatorSession(
     private fun updateLifecycle() {
         if (registry.currentState == Lifecycle.State.DESTROYED) return
         registry.currentState =
-            if (activityResumed && !userPaused) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+            if (activityResumed && !userPaused && !resuming) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+    }
+
+    /**
+     * El juego sigue donde se dejo: con el juego en pausa (se ve «Cargando…») se devuelve el emulador al
+     * estado autoguardado al salir y se reanuda. Si no se puede (archivo estropeado...), empieza normal.
+     * La interfaz da el juego por arrancado con el primer fotograma de DESPUES, para no enseñar el titulo un instante.
+     */
+    private fun resumeFromAutosave() {
+        resuming = true
+        updateLifecycle()
+        activity.lifecycleScope.launch {
+            val state = withContext(Dispatchers.IO) { store.loadAuto() }
+            if (state != null && !destroyed) {
+                withContext(Dispatchers.Default) { runCatching { retroView.unserializeState(state) } }
+            }
+            resuming = false
+            updateLifecycle()
+        }
     }
 
     // ---------------------------------------------------------------- mando
@@ -237,43 +262,6 @@ class EmulatorSession(
     }
 
     // ---------------------------------------------------------------- guardado
-
-    /** Captura pantalla + estado del emulador AHORA (el juego sigue en marcha hasta aqui). */
-    suspend fun takeSnapshot(): Snapshot? {
-        if (!ready || destroyed) return null
-        val thumb = captureThumbnail()
-        val state = withContext(Dispatchers.Default) {
-            runCatching { retroView.serializeState() }.getOrNull()
-        }
-        return if (state == null || state.isEmpty()) null else Snapshot(state, thumb)
-    }
-
-    /** Devuelve el emulador al estado guardado. */
-    suspend fun restore(state: ByteArray): Boolean {
-        if (!ready || destroyed) return false
-        return withContext(Dispatchers.Default) {
-            runCatching { retroView.unserializeState(state) }.getOrDefault(false)
-        }
-    }
-
-    /** Foto de la pantalla del juego (null si el sistema no puede darla). */
-    suspend fun captureThumbnail(): Bitmap? = suspendCancellableCoroutine { cont ->
-        val v = retroView
-        if (!ready || v.width <= 0 || v.height <= 0) {
-            cont.resume(null)
-            return@suspendCancellableCoroutine
-        }
-        val w = 320
-        val h = (w.toFloat() * v.height / v.width).roundToInt().coerceAtLeast(1)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        try {
-            PixelCopy.request(v, bmp, { result ->
-                if (cont.isActive) cont.resume(if (result == PixelCopy.SUCCESS) bmp else null)
-            }, Handler(Looper.getMainLooper()))
-        } catch (e: Exception) {
-            if (cont.isActive) cont.resume(null)
-        }
-    }
 
     /**
      * Copia la pantalla del juego en [dest] (para mandarla a la tele). Devuelve false si ahora no se
@@ -305,19 +293,23 @@ class EmulatorSession(
     }
 
     /**
-     * Autoguardado al salir o al irse la app a segundo plano. Solo si el usuario llego a
-     * tocar algun boton, para no pisar un buen autoguardado con la pantalla de titulo.
+     * Autoguardado al salir o al irse la app a segundo plano: al volver a abrir el juego continua justo
+     * ahi (ver [resumeFromAutosave]). Solo si el usuario llego a tocar algun boton, para no pisar un buen
+     * autoguardado con la pantalla de titulo.
      */
-    fun autoSave(thumb: Bitmap?) {
-        if (!ready || destroyed || !interacted || !console.saveSlots) return // las recreativas no se guardan
+    fun autoSave() {
+        if (!ready || destroyed || !interacted || !console.resumable) return // las recreativas no se guardan
         val state = runCatching { retroView.serializeState() }.getOrNull() ?: return
-        if (state.isNotEmpty()) runCatching { store.saveAuto(state, thumb) }
+        if (state.isNotEmpty()) runCatching { store.saveAuto(state) }
     }
 
     // ---------------------------------------------------------------- opciones
 
     fun reset() {
-        if (ready && !destroyed) retroView.reset()
+        if (!ready || destroyed) return
+        retroView.reset()
+        // Al salir se guarda este principio (no el momento anterior): al volver empieza de cero.
+        interacted = true
     }
 
     // (Se llaman "apply..." porque "setX" chocaria con el setter privado que Kotlin genera.)

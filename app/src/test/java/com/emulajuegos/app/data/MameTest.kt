@@ -31,11 +31,11 @@ class MameTest {
     }
 
     @Test
-    fun `las recreativas no tienen guardado en ranuras y las portatiles si`() {
-        assertFalse(Consoles.MAME.saveSlots)
-        assertTrue(Consoles.GB.saveSlots)
-        assertTrue(Consoles.GBC.saveSlots)
-        assertTrue(Consoles.GBA.saveSlots)
+    fun `las recreativas no se guardan solas y las portatiles si`() {
+        assertFalse(Consoles.MAME.resumable)
+        assertTrue(Consoles.GB.resumable)
+        assertTrue(Consoles.GBC.resumable)
+        assertTrue(Consoles.GBA.resumable)
     }
 
     @Test

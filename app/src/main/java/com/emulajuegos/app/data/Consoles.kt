@@ -34,8 +34,11 @@ data class ConsoleDef(
     val coreOptions: List<Pair<String, String>> = emptyList(),
     /** Texto de la tarjeta de la pantalla principal; si falta se usa «fabricante · año · familia». */
     val tagline: String? = null,
-    /** Con guardado en ranuras (Guardar / Cargar y autoguardado). Las recreativas no lo tienen. */
-    val saveSlots: Boolean = true,
+    /**
+     * La partida se guarda sola al salir y el juego continua donde se dejo al volver a abrirlo. Las
+     * recreativas no se guardan: empiezan siempre desde el principio.
+     */
+    val resumable: Boolean = true,
 ) {
     /** Se juega con el movil de lado (Game Boy Advance y MAME); Game Boy y Color, en vertical. */
     val landscape: Boolean get() = padStyle != PadStyle.GAMEBOY
@@ -111,7 +114,7 @@ object Consoles {
             "mame2003-plus_input_interface" to "retropad",  // el mando de la pantalla, no el teclado
         ),
         tagline = "Recreativas · juegos .zip",
-        saveSlots = false, // sin Guardar / Cargar: en una recreativa no se guarda la partida
+        resumable = false, // en una recreativa no se guarda la partida
     )
 
     val all: List<ConsoleDef> = listOf(GB, GBC, GBA, MAME)
