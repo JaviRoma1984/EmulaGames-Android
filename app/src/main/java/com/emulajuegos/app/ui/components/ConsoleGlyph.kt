@@ -26,8 +26,30 @@ fun ConsoleGlyph(console: ConsoleDef, modifier: Modifier = Modifier, dim: Boolea
         when (console.glyph) {
             GlyphKind.HANDHELD_PORTRAIT -> drawPortrait(body, bodyDark, ink)
             GlyphKind.HANDHELD_LANDSCAPE -> drawLandscape(body, bodyDark, ink)
+            GlyphKind.ARCADE -> drawArcade(body, bodyDark, ink)
         }
     }
+}
+
+/** Un mueble de recreativa visto de frente: marquesina, pantalla, panel con palanca y botones, y la moneda. */
+private fun DrawScope.drawArcade(body: Color, dark: Color, ink: Color) {
+    val s = size.minDimension
+    val bw = s * 0.62f
+    val bh = s * 1.0f
+    val left = (size.width - bw) / 2f
+    val top = (size.height - bh) / 2f
+    drawRoundRect(body, Offset(left, top), Size(bw, bh), CornerRadius(s * 0.07f))
+    // marquesina y pantalla
+    drawRoundRect(ink, Offset(left + bw * 0.12f, top + bh * 0.05f), Size(bw * 0.76f, bh * 0.09f), CornerRadius(s * 0.015f))
+    drawRoundRect(ink, Offset(left + bw * 0.10f, top + bh * 0.18f), Size(bw * 0.80f, bh * 0.34f), CornerRadius(s * 0.03f))
+    drawRect(dark, Offset(left + bw * 0.17f, top + bh * 0.23f), Size(bw * 0.66f, bh * 0.24f))
+    // panel de mandos, más ancho que el mueble
+    drawRoundRect(dark, Offset(left - bw * 0.07f, top + bh * 0.56f), Size(bw * 1.14f, bh * 0.15f), CornerRadius(s * 0.025f))
+    drawCircle(ink, s * 0.032f, Offset(left + bw * 0.24f, top + bh * 0.635f))
+    drawCircle(ink, s * 0.032f, Offset(left + bw * 0.62f, top + bh * 0.635f))
+    drawCircle(ink, s * 0.032f, Offset(left + bw * 0.80f, top + bh * 0.635f))
+    // ranura de la moneda
+    drawRoundRect(ink, Offset(left + bw * 0.40f, top + bh * 0.80f), Size(bw * 0.20f, bh * 0.03f), CornerRadius(s * 0.01f))
 }
 
 private fun DrawScope.drawPortrait(body: Color, dark: Color, ink: Color) {

@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -27,12 +28,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.data.GameLibrary
-import com.emulajuegos.app.data.PadStyle
 import com.emulajuegos.app.ui.theme.EmulaTheme
 import com.emulajuegos.app.ui.theme.Pal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Pantalla de juego (vertical). Al cerrarla se destruye todo el emulador. */
 class GameActivity : ComponentActivity() {
@@ -63,7 +64,7 @@ class GameActivity : ComponentActivity() {
         // La Game Boy Advance se juega con el movil de lado, como la consola: cruceta, pantalla y
         // botones en fila. Se gira la pantalla y se esconden las barras del sistema (se sacan
         // deslizando desde el borde). Game Boy y Game Boy Color siguen en vertical.
-        if (Consoles.byId(gameId.substringBefore('/'))?.padStyle == PadStyle.GAMEBOY_ADVANCE) {
+        if (Consoles.byId(gameId.substringBefore('/'))?.landscape == true) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             WindowInsetsControllerCompat(window, window.decorView).apply {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -77,7 +78,14 @@ class GameActivity : ComponentActivity() {
                 if (s == null) {
                     BackHandler { finish() }
                     Box(Modifier.fillMaxSize().background(Pal.Bg), contentAlignment = Alignment.Center) {
-                        Text("Preparando juego…", color = Pal.TextDim, fontSize = 16.sp)
+                        Text(
+                            if (gameId.startsWith("mame/")) {
+                                "Preparando juego…\nCopiando los .zip de MAME (la primera vez tarda)"
+                            } else {
+                                "Preparando juego…"
+                            },
+                            color = Pal.TextDim, fontSize = 16.sp, textAlign = TextAlign.Center,
+                        )
                     }
                 } else {
                     PlayerScreen(s, onExit = { finish() })
@@ -98,6 +106,12 @@ class GameActivity : ComponentActivity() {
                 return@launch
             }
             val (game, romFile) = prepared
+            // El nucleo va dentro de la app; si faltara (p. ej. una compilacion sin el), se avisa en vez de fallar.
+            if (!File(applicationInfo.nativeLibraryDir, game.console.coreLib).isFile) {
+                Toast.makeText(this@GameActivity, "Falta el núcleo de ${game.console.name} en la app", Toast.LENGTH_LONG).show()
+                finish()
+                return@launch
+            }
             library.markPlayed(game)
             val s = EmulatorSession(this@GameActivity, game, romFile)
             session = s

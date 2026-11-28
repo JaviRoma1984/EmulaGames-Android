@@ -41,6 +41,8 @@ enum class PadButton(val keyCode: Int) {
     RIGHT(KeyEvent.KEYCODE_DPAD_RIGHT),
     A(KeyEvent.KEYCODE_BUTTON_A),
     B(KeyEvent.KEYCODE_BUTTON_B),
+    X(KeyEvent.KEYCODE_BUTTON_X),
+    Y(KeyEvent.KEYCODE_BUTTON_Y),
     START(KeyEvent.KEYCODE_BUTTON_START),
     SELECT(KeyEvent.KEYCODE_BUTTON_SELECT),
     L(KeyEvent.KEYCODE_BUTTON_L1),
@@ -339,7 +341,13 @@ enum class PadSide { LEFT, RIGHT }
  * Geometría de una mitad del mando horizontal de la Game Boy Advance: a la izquierda la cruceta y el
  * botón L; a la derecha A, B, Select, Start y el botón R. Todo en proporción al área disponible.
  */
-private class SideGeometry(val side: PadSide, val w: Float, val h: Float) {
+private interface SideLayout {
+    val w: Float
+    val h: Float
+    fun hit(p: Offset): Set<PadButton>
+}
+
+private class SideGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
     // Izquierda
     val dpadR = min(w * 0.40f, h * 0.30f)
     val armW = dpadR * 0.66f
@@ -358,7 +366,7 @@ private class SideGeometry(val side: PadSide, val w: Float, val h: Float) {
     val shoulder = Size(w * 0.62f, h * 0.12f)
     val shoulderC = Offset(w * 0.50f, h * 0.085f)
 
-    fun hit(p: Offset): Set<PadButton> {
+    override fun hit(p: Offset): Set<PadButton> {
         val out = HashSet<PadButton>(3)
         if (side == PadSide.LEFT) {
             val d = p - dpadC
@@ -383,6 +391,52 @@ private class SideGeometry(val side: PadSide, val w: Float, val h: Float) {
     }
 }
 
+/**
+ * Mando de recreativa con el movil de lado: a la izquierda la palanca (y arriba la moneda); a la
+ * derecha, Start arriba y los seis botones en dos filas (1 2 3 / 4 5 6). Los botones 1 a 6 son los
+ * del mando de libretro B, A, Y, X, L y R, que es como los entiende el nucleo de MAME.
+ */
+private class ArcadeGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
+    val stickR = min(w * 0.40f, h * 0.30f)
+    val armW = stickR * 0.66f
+    val stickC = Offset(w * 0.50f, h * 0.62f)
+
+    val pill = Size(min(w * 0.46f, h * 0.30f), min(w * 0.11f, h * 0.075f))
+    val coinC = Offset(w * 0.50f, h * 0.12f)
+    val startC = Offset(w * 0.50f, h * 0.12f)
+
+    val btnR = min(w * 0.12f, h * 0.095f)
+    val buttons: List<Pair<PadButton, Offset>> = listOf(
+        PadButton.B to Offset(w * 0.19f, h * 0.47f),
+        PadButton.A to Offset(w * 0.50f, h * 0.44f),
+        PadButton.Y to Offset(w * 0.81f, h * 0.47f),
+        PadButton.X to Offset(w * 0.19f, h * 0.75f),
+        PadButton.L to Offset(w * 0.50f, h * 0.72f),
+        PadButton.R to Offset(w * 0.81f, h * 0.75f),
+    )
+
+    override fun hit(p: Offset): Set<PadButton> {
+        val out = HashSet<PadButton>(3)
+        if (side == PadSide.LEFT) {
+            val d = p - stickC
+            if (d.getDistance() <= stickR * 1.3f) {
+                val t = stickR * 0.2f
+                val ax = abs(d.x)
+                val ay = abs(d.y)
+                if (d.x > t && ay < d.x * 1.73f) out += PadButton.RIGHT
+                if (d.x < -t && ay < ax * 1.73f) out += PadButton.LEFT
+                if (d.y > t && ax < d.y * 1.73f) out += PadButton.DOWN
+                if (d.y < -t && ax < ay * 1.73f) out += PadButton.UP
+            }
+            if (hitPill(p, coinC, pill, 0f)) out += PadButton.SELECT
+        } else {
+            for ((button, c) in buttons) if ((p - c).getDistance() <= btnR * 1.25f) out += button
+            if (hitPill(p, startC, pill, 0f)) out += PadButton.START
+        }
+        return out
+    }
+}
+
 private fun hitRect(p: Offset, c: Offset, size: Size): Boolean {
     val slop = size.height * 0.4f
     return abs(p.x - c.x) <= size.width / 2f + slop && abs(p.y - c.y) <= size.height / 2f + slop
@@ -400,13 +454,15 @@ private fun hitPill(p: Offset, c: Offset, pill: Size, angle: Float): Boolean {
 }
 
 /**
- * Una mitad del mando de la Game Boy Advance para jugar con el móvil de lado. Se usan dos (una a
- * cada lado de la pantalla); cada una avisa de sus botones y quien la usa junta los dos conjuntos.
- * Como cada mitad recibe sus propios dedos, se pueden pulsar a la vez cruceta y botones.
+ * Una mitad del mando para jugar con el móvil de lado (Game Boy Advance y recreativas de MAME). Se
+ * usan dos (una a cada lado de la pantalla); cada una avisa de sus botones y quien la usa junta los
+ * dos conjuntos. Como cada mitad recibe sus propios dedos, se pueden pulsar a la vez la cruceta o la
+ * palanca y los botones.
  */
 @Composable
 fun GamePadSide(
     side: PadSide,
+    style: PadStyle,
     onButtons: (Set<PadButton>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -414,7 +470,9 @@ fun GamePadSide(
     var pressed by remember { mutableStateOf(emptySet<PadButton>()) }
     val view = LocalView.current
     val currentOnButtons by rememberUpdatedState(onButtons)
-    val geo = remember(side, areaSize) { SideGeometry(side, areaSize.width.toFloat(), areaSize.height.toFloat()) }
+    val geo = remember(side, style, areaSize) {
+        sideLayout(side, style, areaSize.width.toFloat(), areaSize.height.toFloat())
+    }
 
     val labelPaint = remember {
         Paint().apply {
@@ -448,21 +506,35 @@ fun GamePadSide(
             },
     ) {
         if (size.width <= 0f || size.height <= 0f) return@Canvas
-        val g = if (geo.w == size.width && geo.h == size.height) geo else SideGeometry(side, size.width, size.height)
+        val g = if (geo.w == size.width && geo.h == size.height) geo else sideLayout(side, style, size.width, size.height)
         drawSide(g, pressed, labelPaint)
     }
 }
 
-private fun DrawScope.drawSide(g: SideGeometry, on: Set<PadButton>, paint: Paint) {
-    if (g.side == PadSide.LEFT) {
-        drawShoulder(g.shoulderC, g.shoulder, PadButton.L in on, "L", paint)
-        drawDpad(g.dpadC, g.dpadR, g.armW, on)
-    } else {
-        drawShoulder(g.shoulderC, g.shoulder, PadButton.R in on, "R", paint)
-        drawRoundButton(g.bC, g.btnR, PadButton.B in on, "B", paint, Color(0xFF9A93FF), Color(0xFF6C63FF), Color(0xFF3B2FB5))
-        drawRoundButton(g.aC, g.btnR, PadButton.A in on, "A", paint, Color(0xFF9A93FF), Color(0xFF6C63FF), Color(0xFF3B2FB5))
-        drawPillAt(g.selC, g.pill, g.pillAngle, PadButton.SELECT in on, "SELECT", paint)
-        drawPillAt(g.staC, g.pill, g.pillAngle, PadButton.START in on, "START", paint)
+private fun sideLayout(side: PadSide, style: PadStyle, w: Float, h: Float): SideLayout =
+    if (style == PadStyle.ARCADE) ArcadeGeometry(side, w, h) else SideGeometry(side, w, h)
+
+private fun DrawScope.drawSide(g: SideLayout, on: Set<PadButton>, paint: Paint) {
+    when (g) {
+        is SideGeometry -> if (g.side == PadSide.LEFT) {
+            drawShoulder(g.shoulderC, g.shoulder, PadButton.L in on, "L", paint)
+            drawDpad(g.dpadC, g.dpadR, g.armW, on)
+        } else {
+            drawShoulder(g.shoulderC, g.shoulder, PadButton.R in on, "R", paint)
+            drawRoundButton(g.bC, g.btnR, PadButton.B in on, "B", paint, Color(0xFF9A93FF), Color(0xFF6C63FF), Color(0xFF3B2FB5))
+            drawRoundButton(g.aC, g.btnR, PadButton.A in on, "A", paint, Color(0xFF9A93FF), Color(0xFF6C63FF), Color(0xFF3B2FB5))
+            drawPillAt(g.selC, g.pill, g.pillAngle, PadButton.SELECT in on, "SELECT", paint)
+            drawPillAt(g.staC, g.pill, g.pillAngle, PadButton.START in on, "START", paint)
+        }
+        is ArcadeGeometry -> if (g.side == PadSide.LEFT) {
+            drawPillAt(g.coinC, g.pill, 0f, PadButton.SELECT in on, "MONEDA", paint)
+            drawDpad(g.stickC, g.stickR, g.armW, on)
+        } else {
+            drawPillAt(g.startC, g.pill, 0f, PadButton.START in on, "START", paint)
+            g.buttons.forEachIndexed { i, (button, c) ->
+                drawRoundButton(c, g.btnR, button in on, "${i + 1}", paint, Color(0xFFFFB27A), Color(0xFFE86A2C), Color(0xFF8A3510))
+            }
+        }
     }
 }
 

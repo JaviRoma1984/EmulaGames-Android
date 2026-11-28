@@ -101,6 +101,8 @@ class EmulatorSession(
     init {
         val sram = store.readSram()
         lastSram = sram
+        // MAME guarda aqui sus cosas (nvram, puntuaciones...); mejor que la carpeta ya exista.
+        if (console.id == Consoles.MAME.id) File(activity.filesDir, "sistema/mame2003-plus").mkdirs()
         val data = GLRetroViewData(activity).apply {
             coreFilePath = console.coreLib
             gameFilePath = romFile.absolutePath

@@ -18,6 +18,12 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
 2. **Elige tu consola**: Game Boy, Game Boy Color o Game Boy Advance. La app recorre la carpeta
    (y sus subcarpetas) y reparte sola los juegos por la extensión del archivo: `.gb` en Game Boy,
    `.gbc` en Game Boy Color y `.gba` en Game Boy Advance. Lo que no es de Game Boy se ignora.
+   **MAME (recreativas):** los `.zip` de la carpeta salen en la tarjeta «MAME» (con el título de las más
+   conocidas: `pacman.zip` → «Pac-Man»). Las ROM de MAME no se incluyen ni se descargan: tienen que ser
+   tuyas y valer para MAME 2003-Plus (la versión 0.78). Si un juego es un clon o necesita BIOS (`neogeo.zip`...), pon
+   también el `.zip` del «padre» o de la BIOS en la misma carpeta: al jugar, la app copia todos los `.zip` de
+   MAME a su caché (la primera vez tarda). Se juega con el móvil de lado: palanca a la izquierda, **MONEDA**
+   (insertar moneda) y **START**, y seis botones numerados del 1 al 6 a la derecha.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
    **Favoritos:** manteniendo pulsado un juego **3 segundos** se marca como favorito (una barra va
    llenando la fila mientras cuenta y vibra al llegar): pasa al principio de la lista, con una
@@ -80,6 +86,7 @@ El protocolo está en `tvlink/` y hay herramientas de prueba sin tele en
 | Interfaz | Kotlin + Jetpack Compose (Material 3), tema oscuro, solo vertical |
 | Motor | [LibretroDroid](https://github.com/Swordfish90/LibretroDroid) 0.14.0: carga el núcleo, dibuja con OpenGL, reproduce el audio y serializa el estado |
 | Núcleo | [mGBA](https://github.com/libretro/mgba) (Game Boy, Color y Advance), `app/src/main/jniLibs/arm64-v8a/libmgba_libretro_android.so` — ver [cores/LEEME.md](cores/LEEME.md) |
+| Núcleo MAME | [MAME 2003-Plus](https://github.com/libretro/mame2003-plus-libretro) (recreativas), `app/src/main/jniLibs/arm64-v8a/libmame2003_plus_libretro_android.so` (44 MB) — ver [cores/LEEME.md](cores/LEEME.md) |
 | Carpeta de juegos | Selector de carpetas del sistema con permiso persistente (sin permisos especiales de almacenamiento). Para jugar, el juego se copia una vez a la caché de la app, porque el núcleo necesita un archivo de verdad |
 | Guardado | Estado completo del emulador (gzip) + miniatura + nombre/fecha por ranura, en el almacenamiento privado de la app (`files/partidas/<juego>/`) |
 
@@ -126,6 +133,7 @@ Para probar en el móvil una copia aparte (con sus propios datos, sin tocar los 
 
 - **LibretroDroid** — GPL-3.0, por eso este proyecto se distribuye también bajo GPL-3.0 (ver `LICENSE`).
 - **mGBA** — MPL-2.0 (código fuente en los enlaces de `cores/LEEME.md`).
+- **MAME 2003-Plus** — licencia de MAME (uso **no comercial**; código fuente en los enlaces de `cores/LEEME.md`).
 
 ## Norma de trabajo y fases
 
@@ -149,4 +157,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
 | F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
 | F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba, Guardar/Cargar en la barra de arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮ y hoja de Guardar) |
-| F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones | ⬜ (esperando tu permiso para descargar el núcleo) |
+| F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones | 🟡 (probado por mí: la tarjeta, la lista con títulos, la pantalla de lado con el mando de arcade y que el núcleo arranca y rechaza un `.zip` falso; **sin probar con una ROM real**: tu carpeta no tiene ninguna) |

@@ -344,7 +344,7 @@ private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${console.maker} · ${console.year} · ${console.family.removePrefix("Incluye ")}",
+                    console.tagline ?: "${console.maker} · ${console.year} · ${console.family.removePrefix("Incluye ")}",
                     fontSize = 12.sp, lineHeight = 16.sp, color = Pal.TextDim,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )

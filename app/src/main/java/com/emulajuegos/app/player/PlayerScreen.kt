@@ -532,6 +532,7 @@ private fun LandscapePlayer(
             Row(Modifier.fillMaxSize()) {
                 GamePadSide(
                     side = PadSide.LEFT,
+                    style = console.padStyle,
                     onButtons = {
                         left.value = it
                         session.setPressed(it + right.value)
@@ -543,6 +544,7 @@ private fun LandscapePlayer(
                 }
                 GamePadSide(
                     side = PadSide.RIGHT,
+                    style = console.padStyle,
                     onButtons = {
                         right.value = it
                         session.setPressed(left.value + it)

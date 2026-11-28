@@ -84,6 +84,9 @@ class GameLibrary(private val context: Context) {
         /** Subir este numero cuando cambie alguna demo incluida en assets. */
         private const val DEMO_VERSION = 4
 
+        /** Los .zip de MAME mas grandes que esto no se copian como «dependencia» (BIOS o padre) de otro juego. */
+        private const val MAME_MAX_DEPENDENCY_BYTES = 250L * 1024 * 1024
+
         // Las demos son programas propios (tools/crear_demo_gb.py y crear_demo_gba.py), sin
         // derechos de nadie. La misma ROM de Game Boy vale para Game Boy Color (corre en modo
         // compatible).
@@ -183,6 +186,25 @@ class GameLibrary(private val context: Context) {
 
     private fun materialize(game: Game): File {
         game.file?.let { return it }
+        val main = cacheCopy(game)
+        if (game.console.id == Consoles.MAME.id) {
+            // Un juego de MAME puede necesitar la BIOS (neogeo.zip...) o el «padre» del que es clon: son otros
+            // .zip de la misma carpeta y el nucleo los busca junto al juego. Se copian todos los de MAME (los
+            // que ya estan al dia se saltan, asi que solo la primera vez tarda).
+            for (other in last.of(Consoles.MAME)) {
+                if (other.id == game.id || other.uri == null || other.sizeBytes > MAME_MAX_DEPENDENCY_BYTES) continue
+                try {
+                    cacheCopy(other)
+                } catch (e: Exception) {
+                    // si uno falla, el juego puede funcionar igualmente sin el
+                }
+            }
+        }
+        return main
+    }
+
+    /** Copia un juego de la carpeta elegida a la cache de la app (una sola vez) y devuelve la copia. */
+    private fun cacheCopy(game: Game): File {
         val source = game.uri ?: error("juego sin origen")
         val dir = storage.romCacheDir(game.console).apply { mkdirs() }
         val target = File(dir, Names.safeFileName(game.fileName))
@@ -245,7 +267,7 @@ class GameLibrary(private val context: Context) {
         return Game(
             id = id,
             console = console,
-            title = Names.titleFromFileName(file.name),
+            title = titleOf(console, file.name),
             fileName = file.name,
             sizeBytes = file.length(),
             isDemo = file.name.startsWith(DEMO_PREFIX),
@@ -262,7 +284,7 @@ class GameLibrary(private val context: Context) {
         return Game(
             id = id,
             console = console,
-            title = Names.titleFromFileName(rom.name),
+            title = titleOf(console, rom.name),
             fileName = rom.name,
             sizeBytes = rom.size,
             isDemo = false,
@@ -273,6 +295,10 @@ class GameLibrary(private val context: Context) {
             modified = rom.modified,
         )
     }
+
+    /** Titulo de la lista: el de la recreativa si es de MAME (pacman.zip -> «Pac-Man»), o el nombre limpio del archivo. */
+    private fun titleOf(console: ConsoleDef, fileName: String): String =
+        if (console.id == Consoles.MAME.id) MameTitles.titleOf(fileName) else Names.titleFromFileName(fileName)
 
     private fun playedAt(gameId: String): Long? = prefs.getLong(playedKey(gameId), 0L).takeIf { it > 0 }
 
