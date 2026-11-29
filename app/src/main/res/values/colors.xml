@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fondo">#FF0D0F17</color>
-    <color name="icono_fondo_a">#FF4B2BD6</color>
-    <color name="icono_fondo_b">#FF12142B</color>
+    <!-- El degradado violeta de la cabecera de la app: de arriba a la izquierda a abajo a la derecha. -->
+    <color name="icono_fondo_a">#FF7C6CFF</color>
+    <color name="icono_fondo_b">#FF4B2BD6</color>
 </resources>
