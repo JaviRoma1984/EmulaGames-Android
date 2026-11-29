@@ -473,73 +473,29 @@ private class ArcadeGeometry(
 }
 
 /**
- * Mando de la PSP con el móvil de lado. Izquierda: el botón L arriba, la cruceta y, debajo, la palanca
- * analógica. Derecha: el botón R arriba, los cuatro botones en rombo (△ ○ ✕ □) y Select y Start abajo.
- * Los cuatro botones son los del mando de libretro: ✕ = B, ○ = A, □ = Y y △ = X.
- */
-private class PspGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
-    val shoulder = Size(w * 0.62f, h * 0.10f)
-    val shoulderC = Offset(w * 0.50f, h * 0.075f)
-
-    // Izquierda
-    val dpadR = min(w * 0.33f, h * 0.15f)
-    val armW = dpadR * 0.66f
-    val dpadC = Offset(w * 0.50f, h * 0.35f)
-    override val stickRadius = min(w * 0.30f, h * 0.13f)
-    override val stickCenter: Offset? = if (side == PadSide.LEFT) Offset(w * 0.50f, h * 0.72f) else null
-
-    // Derecha
-    val btnR = min(w * 0.125f, h * 0.075f)
-    val faceC = Offset(w * 0.50f, h * 0.36f)
-    val faceD = btnR * 2.05f
-    val triangleC = faceC + Offset(0f, -faceD)
-    val circleC = faceC + Offset(faceD, 0f)
-    val crossC = faceC + Offset(0f, faceD)
-    val squareC = faceC + Offset(-faceD, 0f)
-    val pill = Size(min(w * 0.30f, h * 0.26f), min(w * 0.09f, h * 0.065f))
-    val pillAngle = -25f
-    val selC = Offset(w * 0.28f, h * 0.84f)
-    val staC = Offset(w * 0.72f, h * 0.84f)
-
-    override fun hit(p: Offset): Set<PadButton> {
-        val out = HashSet<PadButton>(3)
-        if (side == PadSide.LEFT) {
-            val d = p - dpadC
-            if (d.getDistance() <= dpadR * 1.3f) {
-                val t = dpadR * 0.2f
-                val ax = abs(d.x)
-                val ay = abs(d.y)
-                if (d.x > t && ay < d.x * 1.73f) out += PadButton.RIGHT
-                if (d.x < -t && ay < ax * 1.73f) out += PadButton.LEFT
-                if (d.y > t && ax < d.y * 1.73f) out += PadButton.DOWN
-                if (d.y < -t && ax < ay * 1.73f) out += PadButton.UP
-            }
-            if (hitRect(p, shoulderC, shoulder)) out += PadButton.L
-        } else {
-            if ((p - triangleC).getDistance() <= btnR * 1.2f) out += PadButton.X
-            if ((p - circleC).getDistance() <= btnR * 1.2f) out += PadButton.A
-            if ((p - crossC).getDistance() <= btnR * 1.2f) out += PadButton.B
-            if ((p - squareC).getDistance() <= btnR * 1.2f) out += PadButton.Y
-            if (hitPill(p, selC, pill, pillAngle)) out += PadButton.SELECT
-            if (hitPill(p, staC, pill, pillAngle)) out += PadButton.START
-            if (hitRect(p, shoulderC, shoulder)) out += PadButton.R
-        }
-        return out
-    }
-}
-
-/**
  * Mando de PlayStation con el móvil de lado. Izquierda: L2 y L1 arriba, una sola palanca grande en el medio (sin
  * cruceta: la palanca también «pulsa» la cruceta, en ocho direcciones) y Select abajo. Derecha: R2 y R1 arriba, los
  * cuatro botones en rombo (△ ○ ✕ □), grandes y en el medio (no hay palanca derecha), con Start abajo. Los botones
  * son los del mando de libretro: ✕ = B, ○ = A, □ = Y, △ = X, L1 = L, R1 = R.
+ *
+ * La PSP usa exactamente el mismo mando ([psp] = true) pero con un solo botón de hombro por lado, L y R, en lugar de
+ * L1/L2 y R1/R2: una palanca grande (que también hace de cruceta) y los cuatro botones grandes.
  */
-private class PlaystationGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
+private class PlaystationGeometry(
+    val side: PadSide,
+    override val w: Float,
+    override val h: Float,
+    val psp: Boolean = false,
+) : SideLayout {
     // L2/R2 y L1/R1: dos filas anchas y altas que se reparten la franja de arriba (antes 0,62 de ancho y 0,075 de alto:
     // estrechas, y con las zonas de toque solapadas entre sí).
     val shoulder = Size(w * 0.84f, h * 0.115f)
     val upperC = Offset(w * 0.50f, h * 0.070f) // L2 / R2
     val lowerC = Offset(w * 0.50f, h * 0.200f) // L1 / R1
+
+    // PSP: solo L y R, una fila ancha y alta por lado en la misma franja de arriba (antes 0,62 x 0,10, estrechos)
+    val pspShoulder = Size(w * 0.84f, h * 0.15f)
+    val pspShoulderC = Offset(w * 0.50f, h * 0.115f)
 
     // Derecha: sin palanca debajo, los botones se agrandan hasta ocupar ~84 % del ancho de la mitad (antes ~69 %) y
     // bajan al medio de la altura libre, entre R1 y Start; el rombo se junta un poco (1,8 radios) para que quepan.
@@ -568,19 +524,32 @@ private class PlaystationGeometry(val side: PadSide, override val w: Float, over
     private fun hitShoulder(p: Offset, c: Offset): Boolean =
         abs(p.x - c.x) <= shoulder.width / 2f + h * 0.02f && abs(p.y - c.y) <= shoulder.height / 2f + h * 0.0075f
 
+    /** El botón de hombro de la PSP: toda su fila, algo más ancha que el dibujo. */
+    private fun hitPspShoulder(p: Offset): Boolean =
+        abs(p.x - pspShoulderC.x) <= pspShoulder.width / 2f + h * 0.02f &&
+            abs(p.y - pspShoulderC.y) <= pspShoulder.height / 2f + h * 0.02f
+
     override fun hit(p: Offset): Set<PadButton> {
         val out = HashSet<PadButton>(3)
         if (side == PadSide.LEFT) {
-            if (hitShoulder(p, upperC)) out += PadButton.L2
-            if (hitShoulder(p, lowerC)) out += PadButton.L
+            if (psp) {
+                if (hitPspShoulder(p)) out += PadButton.L
+            } else {
+                if (hitShoulder(p, upperC)) out += PadButton.L2
+                if (hitShoulder(p, lowerC)) out += PadButton.L
+            }
             if (hitPill(p, pillC, pill, 0f)) out += PadButton.SELECT
         } else {
             if ((p - triangleC).getDistance() <= btnR * 1.2f) out += PadButton.X
             if ((p - circleC).getDistance() <= btnR * 1.2f) out += PadButton.A
             if ((p - crossC).getDistance() <= btnR * 1.2f) out += PadButton.B
             if ((p - squareC).getDistance() <= btnR * 1.2f) out += PadButton.Y
-            if (hitShoulder(p, upperC)) out += PadButton.R2
-            if (hitShoulder(p, lowerC)) out += PadButton.R
+            if (psp) {
+                if (hitPspShoulder(p)) out += PadButton.R
+            } else {
+                if (hitShoulder(p, upperC)) out += PadButton.R2
+                if (hitShoulder(p, lowerC)) out += PadButton.R
+            }
             if (hitPill(p, pillC, pill, 0f)) out += PadButton.START
         }
         return out
@@ -693,7 +662,7 @@ fun GamePadSide(
 
 private fun sideLayout(side: PadSide, style: PadStyle, w: Float, h: Float, arcadeSix: Boolean = true): SideLayout = when (style) {
     PadStyle.ARCADE -> ArcadeGeometry(side, w, h, arcadeSix)
-    PadStyle.PSP -> PspGeometry(side, w, h)
+    PadStyle.PSP -> PlaystationGeometry(side, w, h, psp = true)
     PadStyle.PLAYSTATION -> PlaystationGeometry(side, w, h)
     else -> SideGeometry(side, w, h)
 }
@@ -701,31 +670,26 @@ private fun sideLayout(side: PadSide, style: PadStyle, w: Float, h: Float, arcad
 private fun DrawScope.drawSide(g: SideLayout, on: Set<PadButton>, stick: Offset, paint: Paint) {
     when (g) {
         is PlaystationGeometry -> if (g.side == PadSide.LEFT) {
-            drawShoulder(g.upperC, g.shoulder, PadButton.L2 in on, "L2", paint)
-            drawShoulder(g.lowerC, g.shoulder, PadButton.L in on, "L1", paint)
+            if (g.psp) {
+                drawShoulder(g.pspShoulderC, g.pspShoulder, PadButton.L in on, "L", paint)
+            } else {
+                drawShoulder(g.upperC, g.shoulder, PadButton.L2 in on, "L2", paint)
+                drawShoulder(g.lowerC, g.shoulder, PadButton.L in on, "L1", paint)
+            }
             g.stickCenter?.let { drawStick(it, g.stickRadius, stick) }
             drawPillAt(g.pillC, g.pill, 0f, PadButton.SELECT in on, "SELECT", paint)
         } else {
-            drawShoulder(g.upperC, g.shoulder, PadButton.R2 in on, "R2", paint)
-            drawShoulder(g.lowerC, g.shoulder, PadButton.R in on, "R1", paint)
+            if (g.psp) {
+                drawShoulder(g.pspShoulderC, g.pspShoulder, PadButton.R in on, "R", paint)
+            } else {
+                drawShoulder(g.upperC, g.shoulder, PadButton.R2 in on, "R2", paint)
+                drawShoulder(g.lowerC, g.shoulder, PadButton.R in on, "R1", paint)
+            }
             drawFaceButton(g.triangleC, g.btnR, PadButton.X in on, Face.TRIANGLE)
             drawFaceButton(g.circleC, g.btnR, PadButton.A in on, Face.CIRCLE)
             drawFaceButton(g.crossC, g.btnR, PadButton.B in on, Face.CROSS)
             drawFaceButton(g.squareC, g.btnR, PadButton.Y in on, Face.SQUARE)
             drawPillAt(g.pillC, g.pill, 0f, PadButton.START in on, "START", paint)
-        }
-        is PspGeometry -> if (g.side == PadSide.LEFT) {
-            drawShoulder(g.shoulderC, g.shoulder, PadButton.L in on, "L", paint)
-            drawDpad(g.dpadC, g.dpadR, g.armW, on)
-            g.stickCenter?.let { drawStick(it, g.stickRadius, stick) }
-        } else {
-            drawShoulder(g.shoulderC, g.shoulder, PadButton.R in on, "R", paint)
-            drawFaceButton(g.triangleC, g.btnR, PadButton.X in on, Face.TRIANGLE)
-            drawFaceButton(g.circleC, g.btnR, PadButton.A in on, Face.CIRCLE)
-            drawFaceButton(g.crossC, g.btnR, PadButton.B in on, Face.CROSS)
-            drawFaceButton(g.squareC, g.btnR, PadButton.Y in on, Face.SQUARE)
-            drawPillAt(g.selC, g.pill, g.pillAngle, PadButton.SELECT in on, "SELECT", paint)
-            drawPillAt(g.staC, g.pill, g.pillAngle, PadButton.START in on, "START", paint)
         }
         is SideGeometry -> if (g.side == PadSide.LEFT) {
             drawShoulder(g.shoulderC, g.shoulder, PadButton.L in on, "L", paint)

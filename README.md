@@ -44,9 +44,9 @@ EmulaNintendo y, desde el 29-11-2026, EmulaGames.)
    La **PlayStation** funciona sin BIOS (con una de emergencia); con la de tu consola (`scph…bin`, 512 KB,
    puesta en la carpeta de juegos) va mejor, y guarda sola el momento exacto como una Game Boy. La **PSP** no
    guarda el momento exacto (los estados pesan decenas de MB): se guarda con el menú del propio juego. Las dos
-   se juegan de lado, con L1/L2/R1/R2 (en la PSP, L y R). La PSP lleva cruceta y palanca; la PlayStation, **sin cruceta**:
-   una palanca grande a la izquierda (también «pulsa» la cruceta, en 8 direcciones, con zona muerta y un toque suave al
-   engranar) y los botones △ ○ ✕ □ grandes a la derecha, sin palanca.
+   se juegan de lado y con **el mismo mando, sin cruceta**: una palanca grande a la izquierda (también «pulsa» la cruceta,
+   en 8 direcciones, con zona muerta y un toque suave al engranar), los botones △ ○ ✕ □ grandes a la derecha, Select y
+   Start abajo, y arriba L1/L2 y R1/R2 en la PlayStation o solo L y R en la PSP.
    **Mando físico (Bluetooth o USB):** vale en todas las consolas a la vez que el mando de la pantalla. Los cuatro botones
    de la derecha se cruzan por posición, como el RetroPad (el de abajo es B, la ✕ de PlayStation; el de la derecha, A; el de la
    izquierda, Y; el de arriba, X), y se usan la cruceta, L1/R1, L2/R2, Start/Select y las dos palancas (en las consolas sin
@@ -210,3 +210,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F31 | Un ISO de PSP al que le falta un trozo (copia o descarga a medias) se rechaza con un aviso («faltan unos N MB») en vez de hacer caer el emulador; se mira dónde acaba el último archivo de la imagen, no el tamaño que dice la cabecera | 🟡 (hecho con pruebas automáticas; en tu carpeta salen incompletos Cars y Castlevania) |
 | F32 | Icono del escritorio de Android igual que el de la cabecera de la app: el mando blanco sobre el degradado violeta (también en versión de una sola tinta para los iconos con tema de Android 13 o superior) | 🟡 (hecho; sin verlo en tu escritorio) |
 | F33 | PlayStation: L1, L2, R1 y R2 más grandes y cómodos de pulsar (84 % del ancho de su mitad y 11,5 % del alto cada uno, antes 62 % y 7,5 %) y con zonas de toque que ya no se solapan | 🟡 (hecho; sin verlo en pantalla) |
+| F34 | PSP con el mismo mando que la PlayStation: sin cruceta, palanca grande que también hace de cruceta y los cuatro botones △ ○ □ ✕ grandes; solo L y R arriba (anchos y altos) | 🟡 (hecho; sin verlo en pantalla) |
