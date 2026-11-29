@@ -35,7 +35,7 @@ class TvScanTest {
                             TvProtocol.writeProbeReply(client.getOutputStream(), "Xiaomi Pad de prueba")
                         }
                     } catch (e: Exception) {
-                        // una conexión que no es de EmulaNintendo: se cierra y ya
+                        // una conexión que no es de EmulaGames: se cierra y ya
                     } finally {
                         client.close()
                     }

@@ -2,7 +2,7 @@
 <resources>
     <!-- Tema de plataforma (la interfaz entera es Compose): fondo oscuro desde el
          primer fotograma para que no haya destello blanco al abrir. -->
-    <style name="Theme.EmulaNintendo" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.EmulaGames" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

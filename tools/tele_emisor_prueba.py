@@ -1,6 +1,6 @@
 """Emisor de PRUEBA en el ordenador: hace de «movil» para comprobar la app de la tele.
 
-Manda a la app «EmulaNintendo TV» los JPEG de una carpeta (por ejemplo los que guardo
+Manda a la app «EmulaGames TV» los JPEG de una carpeta (por ejemplo los que guardo
 tele_receptor_prueba.py), en bucle, al ritmo que se pida. Sirve para ver como los pinta la tele
 sin tener ningun juego en marcha.
 

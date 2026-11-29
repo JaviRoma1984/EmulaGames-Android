@@ -95,13 +95,13 @@ class GameLibrary(private val context: Context) {
     private class DemoRom(val console: ConsoleDef, val asset: String, val fileName: String)
 
     companion object {
-        private const val DEMO_PREFIX = "Demo EmulaNintendo"
+        private const val DEMO_PREFIX = "Demo EmulaGames"
 
-        /** Nombre que tenian las demos antes de llamarse EmulaNintendo la app. */
-        private const val LEGACY_DEMO_PREFIX = "Demo EmulaJuegos"
+        /** Nombres que tenian las demos antes de llamarse EmulaGames la app (antes fue EmulaNintendo y EmulaJuegos). */
+        private val LEGACY_DEMO_PREFIXES = listOf("Demo EmulaJuegos", "Demo EmulaNintendo")
 
         /** Subir este numero cuando cambie alguna demo incluida en assets. */
-        private const val DEMO_VERSION = 4
+        private const val DEMO_VERSION = 5
 
         /** Los .zip de MAME mas grandes que esto no se copian como «dependencia» (BIOS o padre) de otro juego. */
         private const val MAME_MAX_DEPENDENCY_BYTES = 250L * 1024 * 1024
@@ -110,30 +110,32 @@ class GameLibrary(private val context: Context) {
         // derechos de nadie. La misma ROM de Game Boy vale para Game Boy Color (corre en modo
         // compatible).
         private val demos = listOf(
-            DemoRom(Consoles.GB, "demo/demo-emulanintendo.gb", "$DEMO_PREFIX.gb"),
-            DemoRom(Consoles.GBC, "demo/demo-emulanintendo.gb", "$DEMO_PREFIX.gbc"),
-            DemoRom(Consoles.GBA, "demo/demo-emulanintendo.gba", "$DEMO_PREFIX.gba"),
+            DemoRom(Consoles.GB, "demo/demo-emulagames.gb", "$DEMO_PREFIX.gb"),
+            DemoRom(Consoles.GBC, "demo/demo-emulagames.gb", "$DEMO_PREFIX.gbc"),
+            DemoRom(Consoles.GBA, "demo/demo-emulagames.gba", "$DEMO_PREFIX.gba"),
         )
     }
 
     /**
-     * Al cambiar el nombre de la app las demos pasaron a llamarse «Demo EmulaNintendo»: se quitan las
+     * Al cambiar el nombre de la app las demos pasaron a llamarse «Demo EmulaGames»: se quitan las
      * antiguas (y sus partidas de prueba) una sola vez para que no salgan repetidas en las listas.
      */
     private fun removeLegacyDemos() {
-        if (prefs.getBoolean("demos_antiguas_quitadas", false)) return
+        if (prefs.getBoolean("demos_antiguas_quitadas_2", false)) return
         val editor = prefs.edit()
         val favorites = prefs.getStringSet("favoritos", emptySet())?.toMutableSet() ?: mutableSetOf()
         for (c in Consoles.all) {
-            val legacy = File(storage.romsDir(c), "$LEGACY_DEMO_PREFIX.${c.extensions.first()}")
-            if (!legacy.exists()) continue
-            val id = "${c.id}/${legacy.name}"
-            legacy.delete()
-            GameSaves.deleteAllFor(context, id)
-            editor.remove(playedKey(id))
-            favorites.remove(id)
+            for (prefix in LEGACY_DEMO_PREFIXES) {
+                val legacy = File(storage.romsDir(c), "$prefix.${c.extensions.first()}")
+                if (!legacy.exists()) continue
+                val id = "${c.id}/${legacy.name}"
+                legacy.delete()
+                GameSaves.deleteAllFor(context, id)
+                editor.remove(playedKey(id))
+                favorites.remove(id)
+            }
         }
-        editor.putStringSet("favoritos", favorites).putBoolean("demos_antiguas_quitadas", true).apply()
+        editor.putStringSet("favoritos", favorites).putBoolean("demos_antiguas_quitadas_2", true).apply()
     }
 
     /** Copia las demos propias para poder probar la app sin la ROM de nadie. */
@@ -223,10 +225,6 @@ class GameLibrary(private val context: Context) {
         },
     )
 
-    private val ps2BiosMessage = "La PlayStation 2 no arranca sin una BIOS de PS2: un archivo de unos 4 MB (se llama " +
-        "scph…bin) sacado de tu propia consola. Ponlo en tu carpeta de juegos y vuelve a abrir el juego. No puedo " +
-        "incluirlo ni bajarlo: tiene derechos de Sony."
-
     // ---------------------------------------------------------------- mirar dentro de los archivos (sin copiarlos)
 
     /** Abre [uri] (o [file]) para mirar dentro sin copiarlo, y lo cierra al acabar; null si no se puede leer. */
@@ -246,20 +244,22 @@ class GameLibrary(private val context: Context) {
     private val kinds = context.getSharedPreferences("tipos_de_disco", Context.MODE_PRIVATE)
 
     /**
-     * La consola de un archivo de la carpeta: por su extensión si solo puede ser de una; si no (.iso, .chd, .pbp,
-     * .cso), mirando dentro. Null si no se reconoce o no se puede leer ahora.
+     * La consola de un archivo de la carpeta: por su extensión si solo puede ser de una; las imágenes de disco
+     * (.iso, .chd, .pbp, .cso), mirando dentro. Null si no se reconoce, es de una PlayStation 2 (que ya no se emula)
+     * o no se puede leer ahora.
      */
     private fun consoleOf(rom: LinkedRom): ConsoleDef? {
         val ext = Names.extensionOf(rom.name)
         val candidates = Consoles.candidates(ext)
-        if (candidates.size <= 1) return candidates.firstOrNull()
+        // Las imágenes de disco se miran siempre: un .chd o .cso de PS2 no debe pasar por uno de PS1 o de PSP.
+        if (candidates.size <= 1 && ext.lowercase() !in DiscSniffer.EXTENSIONS) return candidates.firstOrNull()
         val key = "${rom.uri}|${rom.size}|${rom.modified}"
         kinds.getString(key, null)?.let { id -> return candidates.firstOrNull { it.id == id } }
         val kind = withSource(rom.uri, null) { DiscSniffer.sniff(ext, it) } ?: return null // no se pudo leer: ya se probará
         val id = when (kind) {
             DiscSniffer.Kind.PSP -> Consoles.PSP.id
             DiscSniffer.Kind.PS1 -> Consoles.PS1.id
-            DiscSniffer.Kind.PS2 -> Consoles.PS2.id
+            DiscSniffer.Kind.PS2 -> "?" // la PlayStation 2 ya no se emula: no sale en ninguna lista
             DiscSniffer.Kind.UNKNOWN -> "?"
         }
         kinds.edit().putString(key, id).apply()
@@ -282,51 +282,33 @@ class GameLibrary(private val context: Context) {
 
     private val systemDir: File get() = File(context.filesDir, "sistema")
 
-    /** ¿Hay una BIOS de este tipo en la carpeta elegida o ya copiada a la carpeta de sistema del emulador? */
-    private fun hasBios(kind: BiosFiles.Kind): Boolean {
-        if (lastFiles.any { BiosFiles.kindOf(it.name, it.size) == kind }) return true
-        val dir = if (kind == BiosFiles.Kind.PS2) File(systemDir, "pcsx2/bios") else systemDir
-        return dir.listFiles()?.any { it.isFile && BiosFiles.kindOf(it.name, it.length()) == kind } == true
-    }
-
     /**
-     * Copia las BIOS de la carpeta elegida a donde las busca el núcleo (PlayStation: carpeta de sistema;
-     * PlayStation 2: sistema/pcsx2/bios). La PS1 funciona sin ellas; la PS2 no arranca.
+     * Copia la BIOS de PlayStation de la carpeta elegida (si la hay) a la carpeta de sistema, que es donde la busca
+     * el núcleo. Sin ella la PlayStation funciona igualmente, con una BIOS de emergencia.
      */
-    private fun installBios(console: ConsoleDef) {
+    private fun installBios() {
         for (f in lastFiles) {
-            val kind = BiosFiles.kindOf(f.name, f.size) ?: continue
-            val target = when {
-                console.id == Consoles.PS1.id && kind == BiosFiles.Kind.PS1 -> File(systemDir, f.name.lowercase())
-                console.id == Consoles.PS2.id && kind != BiosFiles.Kind.PS1 ->
-                    File(systemDir, "pcsx2/bios/${f.name.lowercase()}")
-                else -> continue
-            }
+            if (BiosFiles.kindOf(f.name, f.size) != BiosFiles.Kind.PS1) continue
+            val target = File(systemDir, f.name.lowercase())
             if (target.isFile && target.length() == f.size) continue
             try {
                 context.contentResolver.openInputStream(f.uri)?.use { writeAtomically(target, it) }
             } catch (e: Exception) {
-                // si una no se puede copiar, el juego quizá funcione igualmente con otra
+                // si no se puede copiar, el juego funciona igualmente con la BIOS de emergencia
             }
         }
-        if (console.needsBios && !hasBios(BiosFiles.Kind.PS2)) throw CannotPlayException(ps2BiosMessage)
     }
 
     /**
      * Marca los juegos que no se pueden abrir todavía, para decirlo en la lista en vez de fallar al abrirlos: a los
-     * de MAME les faltan .zip (su BIOS o su padre) o no existen en este MAME; a los de PS2, la BIOS.
+     * de MAME les faltan .zip (su BIOS o su padre) o no existen en este MAME.
      */
     private fun withBlocks(games: List<Game>): List<Game> {
-        val catalog = mame
+        val catalog = mame ?: return games
         val mameZips = games.filter { it.console.id == Consoles.MAME.id }.map { it.fileName.lowercase() }.toSet()
-        val ps2Bios = hasBios(BiosFiles.Kind.PS2)
         return games.map { g ->
-            if (g.isSupportFile) return@map g
-            val block = when (g.console.id) {
-                Consoles.MAME.id -> catalog?.let { mameBlock(g, it, mameZips) }
-                Consoles.PS2.id -> if (ps2Bios) null else GameBlock("Falta la BIOS de PS2", ps2BiosMessage)
-                else -> null
-            }
+            if (g.isSupportFile || g.console.id != Consoles.MAME.id) return@map g
+            val block = mameBlock(g, catalog, mameZips)
             if (block != null) g.copy(blockedBy = block) else g
         }
     }
@@ -344,7 +326,7 @@ class GameLibrary(private val context: Context) {
     private fun materialize(game: Game): File {
         game.blockedBy?.let { throw CannotPlayException(it.message) }
         checkImage(game)
-        if (game.console.id == Consoles.PS1.id || game.console.id == Consoles.PS2.id) installBios(game.console)
+        if (game.console.id == Consoles.PS1.id) installBios()
         game.file?.let { return it }
         val companions = companionsOf(game)
         if (game.console.bigFiles) makeRoomFor(game, companions)
@@ -402,7 +384,7 @@ class GameLibrary(private val context: Context) {
     }
 
     /**
-     * Los juegos grandes (PSP, PlayStation, PlayStation 2) pesan cientos de MB: en la cache solo se guarda el que se
+     * Los juegos grandes (PSP y PlayStation) pesan cientos de MB: en la cache solo se guarda el que se
      * va a jugar (se borra la copia del anterior) y, si aun asi no cabe, se avisa en vez de dejar el movil sin espacio.
      */
     private fun makeRoomFor(game: Game, companions: List<LinkedRom>) {

@@ -161,7 +161,7 @@ class TvSender(
             fail(
                 gen,
                 if (connected) "Se perdió la conexión con la tele"
-                else "No se pudo conectar con la tele (${tv.host}). ¿Está abierta «EmulaNintendo TV» y en la misma wifi?",
+                else "No se pudo conectar con la tele (${tv.host}). ¿Está abierta «EmulaGames TV» y en la misma wifi?",
             )
         } finally {
             try {

@@ -13,7 +13,7 @@ import com.emulajuegos.tvlink.TvScan
 import java.net.Inet4Address
 
 /**
- * Busca en la red wifi los aparatos (tele, tablet) que tienen abierta la app «EmulaNintendo TV» y
+ * Busca en la red wifi los aparatos (tele, tablet) que tienen abierta la app «EmulaGames TV» y
  * deja la lista en [targets]. Lo hace de dos maneras a la vez, porque cada una falla en algunas redes:
  *  - los anuncios automáticos (NSD / mDNS), que salen en cuanto la app se abre;
  *  - recorrer la red: se pregunta a cada dirección de la wifi si ahí hay una app de la tele, sin
@@ -86,7 +86,7 @@ class TvDiscovery(context: Context) {
                 }
             }
             if (gen == generation) searching = false
-        }, "emulanintendo-busqueda-red").apply {
+        }, "emulagames-busqueda-red").apply {
             isDaemon = true
             start()
         }

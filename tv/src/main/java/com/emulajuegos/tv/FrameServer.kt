@@ -44,7 +44,7 @@ class FrameServer(
     fun start() {
         if (running) return
         running = true
-        Thread({ acceptLoop() }, "emulanintendo-escucha").apply { isDaemon = true }.start()
+        Thread({ acceptLoop() }, "emulagames-escucha").apply { isDaemon = true }.start()
     }
 
     fun stop() {
@@ -75,7 +75,7 @@ class FrameServer(
             } catch (e: IOException) {
                 break // stop() cierra el servidor y acaba aquí
             }
-            Thread({ serve(client) }, "emulanintendo-conexion").apply { isDaemon = true }.start()
+            Thread({ serve(client) }, "emulagames-conexion").apply { isDaemon = true }.start()
         }
         socket.closeQuietly()
     }

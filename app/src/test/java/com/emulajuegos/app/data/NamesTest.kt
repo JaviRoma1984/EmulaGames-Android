@@ -11,7 +11,7 @@ class NamesTest {
     fun titleQuitaEtiquetasYExtension() {
         assertEquals("Pokemon Red", Names.titleFromFileName("Pokemon Red (USA, Europe) [!].gb"))
         assertEquals("Super Mario Land 2", Names.titleFromFileName("Super_Mario_Land_2 (Rev 1).gb"))
-        assertEquals("Demo EmulaNintendo", Names.titleFromFileName("Demo EmulaNintendo.gb"))
+        assertEquals("Demo EmulaGames", Names.titleFromFileName("Demo EmulaGames.gb"))
     }
 
     @Test
@@ -36,7 +36,7 @@ class NamesTest {
 
     @Test
     fun safeKeyDejaSoloCaracteresSeguros() {
-        assertEquals("gb_Demo_EmulaNintendo.gb", Names.safeKey("gb/Demo EmulaNintendo.gb"))
+        assertEquals("gb_Demo_EmulaGames.gb", Names.safeKey("gb/Demo EmulaGames.gb"))
     }
 
     @Test
@@ -45,9 +45,12 @@ class NamesTest {
         assertEquals("gbc", Consoles.byExtension("GBC")?.id)
         assertEquals("gba", Consoles.byExtension("gba")?.id)
         assertNull(Consoles.byExtension("nes"))
-        // Solo las imagenes de disco se comparten entre consolas (PSP, PlayStation, PlayStation 2): ahi se mira dentro
+        // Solo las imagenes de disco se comparten entre consolas (PSP y PlayStation): ahi se mira dentro
         val shared = Consoles.all.flatMap { it.extensions }.groupBy { it }.filterValues { it.size > 1 }.keys
-        assertEquals(setOf("iso", "chd", "pbp", "cso"), shared)
+        assertEquals(setOf("iso", "pbp"), shared)
+        // y las de disco se miran siempre, tambien las que ya solo usa una consola (un .chd de PS2 no es de PS1)
+        assertTrue(DiscSniffer.EXTENSIONS.containsAll(shared))
+        assertTrue(DiscSniffer.EXTENSIONS.containsAll(setOf("chd", "cso")))
     }
 
     @Test

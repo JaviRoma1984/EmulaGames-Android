@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.emulajuegos.app.data.ConsoleDef
 import com.emulajuegos.app.data.GlyphKind
@@ -28,47 +29,62 @@ fun ConsoleGlyph(console: ConsoleDef, modifier: Modifier = Modifier, dim: Boolea
             GlyphKind.HANDHELD_LANDSCAPE -> drawLandscape(body, bodyDark, ink)
             GlyphKind.ARCADE -> drawArcade(body, bodyDark, ink)
             GlyphKind.PSP -> drawPsp(body, bodyDark, ink)
-            GlyphKind.PS1 -> drawPs1(body, bodyDark, ink)
-            GlyphKind.PS2 -> drawPs2(body, bodyDark, ink)
+            GlyphKind.PS1 -> drawPs1(alpha)
         }
     }
 }
 
-/** La PlayStation: caja baja y ancha con la tapa redonda del disco, los dos botones de delante y las dos ranuras de mando. */
-private fun DrawScope.drawPs1(body: Color, dark: Color, ink: Color) {
-    val s = size.minDimension
-    val bw = s * 1.0f
-    val bh = s * 0.52f
-    val left = (size.width - bw) / 2f
-    val top = (size.height - bh) / 2f
-    drawRoundRect(body, Offset(left, top), Size(bw, bh), CornerRadius(s * 0.07f))
-    // tapa del disco: un círculo hundido
-    val c = Offset(left + bw * 0.5f, top + bh * 0.42f)
-    drawCircle(dark, s * 0.20f, c)
-    drawCircle(ink, s * 0.17f, c)
-    drawCircle(body, s * 0.05f, c)
-    // los dos botones de delante y las ranuras de los mandos
-    drawRoundRect(ink, Offset(left + bw * 0.10f, top + bh * 0.80f), Size(bw * 0.14f, bh * 0.10f), CornerRadius(s * 0.015f))
-    drawRoundRect(ink, Offset(left + bw * 0.28f, top + bh * 0.80f), Size(bw * 0.14f, bh * 0.10f), CornerRadius(s * 0.015f))
-    drawRoundRect(ink, Offset(left + bw * 0.58f, top + bh * 0.82f), Size(bw * 0.14f, bh * 0.08f), CornerRadius(s * 0.015f))
-    drawRoundRect(ink, Offset(left + bw * 0.76f, top + bh * 0.82f), Size(bw * 0.14f, bh * 0.08f), CornerRadius(s * 0.015f))
-}
+/** Un trapecio horizontal: borde de atrás más estrecho (en perspectiva) y borde de delante a todo el ancho. */
+private fun DrawScope.trapezoid(left: Float, top: Float, width: Float, height: Float, backInset: Float): Path =
+    Path().apply {
+        moveTo(left + backInset, top)
+        lineTo(left + width - backInset, top)
+        lineTo(left + width, top + height)
+        lineTo(left, top + height)
+        close()
+    }
 
-/** La PlayStation 2: caja alta y estrecha, de pie, con la bandeja del disco y el botón redondo. */
-private fun DrawScope.drawPs2(body: Color, dark: Color, ink: Color) {
+/**
+ * La PlayStation, vista desde arriba y de lado: caja gris baja y ancha, con la tapa redonda del disco (una elipse)
+ * en la cara de arriba y, delante, los dos puertos de mando, las dos ranuras de tarjeta de memoria y la luz.
+ * Lleva sus propios colores (el gris de la consola): [a] es la transparencia de las tarjetas bloqueadas.
+ */
+private fun DrawScope.drawPs1(a: Float) {
     val s = size.minDimension
-    val bw = s * 0.46f
-    val bh = s * 1.0f
-    val left = (size.width - bw) / 2f
-    val top = (size.height - bh) / 2f
-    drawRoundRect(body, Offset(left, top), Size(bw, bh), CornerRadius(s * 0.05f))
-    // franja con la bandeja del disco
-    drawRoundRect(dark, Offset(left + bw * 0.12f, top + bh * 0.10f), Size(bw * 0.76f, bh * 0.30f), CornerRadius(s * 0.02f))
-    drawRoundRect(ink, Offset(left + bw * 0.20f, top + bh * 0.22f), Size(bw * 0.60f, bh * 0.05f), CornerRadius(s * 0.01f))
-    // botón redondo y la luz
-    drawCircle(ink, s * 0.045f, Offset(left + bw * 0.5f, top + bh * 0.55f))
-    drawRoundRect(ink, Offset(left + bw * 0.25f, top + bh * 0.70f), Size(bw * 0.50f, bh * 0.025f), CornerRadius(s * 0.01f))
-    drawRoundRect(ink, Offset(left + bw * 0.25f, top + bh * 0.78f), Size(bw * 0.50f, bh * 0.025f), CornerRadius(s * 0.01f))
+    val w = s * 1.0f
+    val topH = s * 0.30f
+    val frontH = s * 0.23f
+    val left = (size.width - w) / 2f
+    val top = (size.height - (topH + frontH)) / 2f
+    val frontTop = top + topH
+    val topFace = Color(0xFFD9DCE6).copy(alpha = a)
+    val frontFace = Color(0xFFB4B8C7).copy(alpha = a)
+    val ringDark = Color(0xFF8B90A3).copy(alpha = a)
+    val lid = Color(0xFFC9CCD8).copy(alpha = a)
+    val hole = Color(0xFF2B2F3F).copy(alpha = a)
+    val line = Color(0xFF7D8296).copy(alpha = a)
+
+    // cara de arriba (trapecio) y cara de delante
+    drawPath(trapezoid(left, top, w, topH, s * 0.10f), topFace)
+    drawRoundRect(frontFace, Offset(left, frontTop), Size(w, frontH), CornerRadius(s * 0.035f))
+    drawLine(line, Offset(left, frontTop), Offset(left + w, frontTop), s * 0.012f)
+
+    // tapa del disco: una elipse hundida con la tapa y, en el medio, el eje
+    val c = Offset(left + w * 0.5f, top + topH * 0.52f)
+    drawOval(ringDark, Offset(c.x - w * 0.275f, c.y - topH * 0.40f), Size(w * 0.55f, topH * 0.80f))
+    drawOval(lid, Offset(c.x - w * 0.235f, c.y - topH * 0.33f), Size(w * 0.47f, topH * 0.66f))
+    drawOval(ringDark, Offset(c.x - w * 0.06f, c.y - topH * 0.10f), Size(w * 0.12f, topH * 0.20f))
+    // los dos botones de arriba (abrir y reiniciar), a la izquierda de la tapa
+    drawRoundRect(ringDark, Offset(left + w * 0.10f, top + topH * 0.58f), Size(w * 0.075f, topH * 0.17f), CornerRadius(s * 0.01f))
+    drawRoundRect(ringDark, Offset(left + w * 0.10f, top + topH * 0.30f), Size(w * 0.075f, topH * 0.17f), CornerRadius(s * 0.01f))
+
+    // delante: dos puertos de mando, dos ranuras de tarjeta de memoria y la luz de encendido
+    val py = frontTop + frontH * 0.30f
+    drawRoundRect(hole, Offset(left + w * 0.07f, py), Size(w * 0.17f, frontH * 0.42f), CornerRadius(s * 0.012f))
+    drawRoundRect(hole, Offset(left + w * 0.28f, py), Size(w * 0.17f, frontH * 0.42f), CornerRadius(s * 0.012f))
+    drawRoundRect(hole, Offset(left + w * 0.56f, py + frontH * 0.12f), Size(w * 0.14f, frontH * 0.16f), CornerRadius(s * 0.008f))
+    drawRoundRect(hole, Offset(left + w * 0.73f, py + frontH * 0.12f), Size(w * 0.14f, frontH * 0.16f), CornerRadius(s * 0.008f))
+    drawCircle(Color(0xFF52C48A).copy(alpha = a), s * 0.022f, Offset(left + w * 0.93f, py + frontH * 0.20f))
 }
 
 /** La PSP: cuerpo alargado con la pantalla ancha en el medio, cruceta y palanca a la izquierda y cuatro botones a la derecha. */

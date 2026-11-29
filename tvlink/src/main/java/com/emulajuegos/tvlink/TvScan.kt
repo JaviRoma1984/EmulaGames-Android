@@ -74,7 +74,7 @@ object TvScan {
     fun scan(hosts: List<String>, port: Int, parallelism: Int = 48): List<Found> {
         if (hosts.isEmpty()) return emptyList()
         val pool = Executors.newFixedThreadPool(parallelism.coerceIn(1, hosts.size)) { r ->
-            Thread(r, "emulanintendo-busqueda").apply { isDaemon = true }
+            Thread(r, "emulagames-busqueda").apply { isDaemon = true }
         }
         return try {
             val jobs = hosts.map { host -> pool.submit<Found?> { probe(host, port) } }

@@ -15,8 +15,8 @@ class PspTest {
 
     @Test
     fun `las imagenes de PSP se reparten en la consola PSP`() {
-        // Las imagenes de disco pueden ser de PSP, PlayStation o PlayStation 2: se decide mirando dentro del archivo
-        assertEquals(listOf(Consoles.PS1, Consoles.PS2, Consoles.PSP), Consoles.candidates("iso").sortedBy { it.id })
+        // Las imagenes de disco pueden ser de PSP o de PlayStation: se decide mirando dentro del archivo
+        assertEquals(listOf(Consoles.PS1, Consoles.PSP), Consoles.candidates("iso").sortedBy { it.id })
         assertEquals(setOf(Consoles.PSP, Consoles.PS1), Consoles.candidates("PBP").toSet())
         assertTrue(Consoles.PSP in Consoles.candidates("cso"))
         assertEquals(Consoles.PS1, Consoles.byExtension("cue")) // este solo es de PlayStation

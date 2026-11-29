@@ -67,7 +67,7 @@ class TvProtocolTest {
     }
 
     @Test
-    fun `una cabecera que no es de EmulaNintendo se rechaza`() {
+    fun `una cabecera que no es de EmulaGames se rechaza`() {
         val reader = TvProtocol.Reader(ByteArrayInputStream("GET / HTTP/1.1\r\n".toByteArray()))
         try {
             reader.header()

@@ -46,7 +46,7 @@ import com.emulajuegos.app.ui.theme.Pal
 import com.emulajuegos.tvlink.TvAddress
 
 /**
- * «Enviar a la tele»: lista las teles que tienen abierta la app «EmulaNintendo TV» (se buscan solas
+ * «Enviar a la tele»: lista las teles que tienen abierta la app «EmulaGames TV» (se buscan solas
  * por la red wifi), deja escribir la dirección a mano si no aparece, y, con el envío en marcha,
  * permite pararlo. Mientras está abierto el juego queda en pausa, como con cualquier menú.
  */
@@ -93,7 +93,7 @@ fun TvDialog(
                     )
                 } else {
                     Text(
-                        "Abre «EmulaNintendo TV» en la tele o la tablet (con el móvil, en la misma wifi) y elígela:",
+                        "Abre «EmulaGames TV» en la tele o la tablet (con el móvil, en la misma wifi) y elígela:",
                         fontSize = 14.sp, color = Pal.TextDim,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -112,7 +112,7 @@ fun TvDialog(
                     } else {
                         if (found.isEmpty()) {
                             Text(
-                                "No encuentro ninguna. Comprueba que «EmulaNintendo TV» está abierta en la tele o la " +
+                                "No encuentro ninguna. Comprueba que «EmulaGames TV» está abierta en la tele o la " +
                                     "tablet y que está en la misma wifi que el móvil (no en una red de invitados).",
                                 fontSize = 13.sp, color = Pal.TextDim,
                                 modifier = Modifier.padding(vertical = 6.dp),

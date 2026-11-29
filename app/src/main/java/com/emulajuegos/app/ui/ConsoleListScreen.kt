@@ -181,7 +181,7 @@ private fun Header(folder: FolderState, onPickFolder: () -> Unit, onOpenFolder: 
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("EmulaNintendo", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = Pal.Text)
+            Text("EmulaGames", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = Pal.Text)
             Subtitle(folder)
         }
 

@@ -117,9 +117,8 @@ class PlaystationTest {
     fun `la BIOS se reconoce por su nombre y su tamano`() {
         assertEquals(BiosFiles.Kind.PS1, BiosFiles.kindOf("scph1001.bin", 524_288))
         assertEquals(BiosFiles.Kind.PS1, BiosFiles.kindOf("SCPH5501.BIN", 524_288)) // da igual mayusculas y minusculas
-        assertEquals(BiosFiles.Kind.PS2, BiosFiles.kindOf("scph70012.bin", 4_194_304))
-        assertEquals(BiosFiles.Kind.PS2, BiosFiles.kindOf("SCPH-39001.bin", 4_194_304))
-        assertEquals(BiosFiles.Kind.PS2_EXTRA, BiosFiles.kindOf("scph70012.rom1", 1024))
+        assertNull(BiosFiles.kindOf("scph70012.bin", 4_194_304)) // la BIOS de PS2 ya no se usa
+        assertNull(BiosFiles.kindOf("scph70012.rom1", 1024))
         assertNull(BiosFiles.kindOf("juego.bin", 4_194_304)) // un .bin cualquiera no es una BIOS
         assertNull(BiosFiles.kindOf("scph1001.bin", 1000)) // tamaño que no es de BIOS
         assertTrue(BiosFiles.isSupport("Juego (USA).bin", 700_000_000)) // datos de un .cue: no es un «archivo sin reconocer»
@@ -137,17 +136,14 @@ class PlaystationTest {
     }
 
     @Test
-    fun `las consolas de Sony se juegan de lado con sus palancas y la PS2 pide BIOS`() {
-        for (c in listOf(Consoles.PS1, Consoles.PS2)) {
-            assertTrue(c.landscape)
-            assertTrue(c.analog && c.twoSticks && c.bigFiles)
-            assertTrue(c.coreLib.startsWith("lib") && c.coreLib.endsWith(".so"))
-        }
+    fun `la PlayStation se juega de lado con sus dos palancas y la PlayStation 2 ya no esta`() {
+        val c = Consoles.PS1
+        assertTrue(c.landscape)
+        assertTrue(c.analog && c.twoSticks && c.bigFiles)
+        assertTrue(c.coreLib.startsWith("lib") && c.coreLib.endsWith(".so"))
         assertFalse(Consoles.PSP.twoSticks) // la PSP solo tiene una palanca
-        assertTrue(Consoles.PS2.needsBios)
-        assertFalse(Consoles.PS1.needsBios) // la PS1 va con una BIOS de emergencia
-        assertTrue(Consoles.PS1.resumable) // el nucleo de PS1 guarda estados pequenos
-        assertFalse(Consoles.PS2.resumable)
-        assertTrue(Consoles.PS2.coreOptions.contains("armsx2_renderer" to "OpenGL"))
+        assertTrue(c.resumable) // el nucleo de PS1 guarda estados pequenos
+        assertNull(Consoles.byId("ps2")) // la PlayStation 2 se quito de la lista
+        assertTrue(Consoles.all.none { it.coreLib.contains("armsx2") })
     }
 }

@@ -89,7 +89,7 @@ class ReceiverActivity : Activity(), FrameServer.Listener {
             gravity = Gravity.CENTER
             setPadding(dp(64), dp(40), dp(64), dp(40))
         }
-        waiting.addView(label("EmulaNintendo TV", 46f, Color.WHITE, bold = true))
+        waiting.addView(label("EmulaGames TV", 46f, Color.WHITE, bold = true))
         statusText = label("Esperando al móvil…", 28f, 0xFFB7BCD6.toInt()).also {
             (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(18)
         }

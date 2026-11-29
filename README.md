@@ -1,10 +1,11 @@
-# EmulaNintendo Android
+# EmulaGames Android
 
-La app se llama **EmulaNintendo**: sirve para jugar a **todas las versiones de la Game Boy** (Game Boy,
-Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
+La app se llama **EmulaGames**: sirve para jugar a **Game Boy, Game Boy Color, Game Boy Advance, PSP,
+PlayStation y recreativas (MAME)**, con un aspecto moderno y un manejo sencillo. (Se llamó EmulaJuegos, luego
+EmulaNintendo y, desde el 29-11-2026, EmulaGames.)
 
-- Repositorio: <https://github.com/JaviRoma1984/EmulaNintendo-Android>
-- Carpeta en el PC: `C:\Users\j-f-r\Documents\DEV\Repositorios\EmulaNintendo Android`
+- Repositorio: <https://github.com/JaviRoma1984/EmulaGames-Android>
+- Carpeta en el PC: `C:\Users\j-f-r\Documents\DEV\Repositorios\EmulaGames Android`
 
 ## Cómo se usa
 
@@ -34,19 +35,18 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    pulgar); casi ninguna recreativa usa los seis, así que en el menú ⋮ puedes pasar a **3 botones enormes**.
    En la lista, los juegos a los que les falta algo salen en ámbar («Falta neogeo.zip», «No existe en este
    MAME») y, al tocarlos, explican qué hay que poner en la carpeta.
-   **PSP, PlayStation y PlayStation 2 (Sony):** sus discos son archivos grandes: `.cue` con su `.bin`, `.chd`,
-   `.iso`, `.pbp` y `.cso`. Como `.iso`, `.chd`, `.pbp` y `.cso` los usan varias consolas, la app mira DENTRO de
-   cada archivo para saber de cuál es (la carpeta «PSP_GAME» es de PSP; «SYSTEM.CNF» con «BOOT2» es de PS2 y
-   con «BOOT», de PS1; un `.pbp` con «PSISOIMG» es un juego de PS1 «de la tienda de PSP»). Los juegos de la
+   **PSP y PlayStation (Sony):** sus discos son archivos grandes: `.cue` con su `.bin`, `.chd`,
+   `.iso`, `.pbp` y `.cso`. Como `.iso`, `.chd`, `.pbp` y `.cso` pueden ser de PSP o de PlayStation, la app mira
+   DENTRO de cada archivo para saber de cuál es (la carpeta «PSP_GAME» es de PSP; «SYSTEM.CNF» con «BOOT» es de
+   PS1; un `.pbp` con «PSISOIMG» es un juego de PS1 «de la tienda de PSP»). Los juegos de la
    memory stick que son carpetas con un `EBOOT.PBP` salen con el nombre de su carpeta. Al jugar, el disco se
    copia a la caché de la app (solo uno cada vez, para no llenar el móvil; la primera vez tarda).
    La **PlayStation** funciona sin BIOS (con una de emergencia); con la de tu consola (`scph…bin`, 512 KB,
-   puesta en la carpeta de juegos) va mejor, y guarda sola el momento exacto como una Game Boy. La
-   **PlayStation 2** no arranca sin su BIOS (`scph…bin`, unos 4 MB), que tiene que ser de tu propia consola: no
-   se incluye ni se descarga; sin ella sus juegos salen avisados («Falta la BIOS de PS2») y, aun con ella, es
-   una consola muy pesada para un móvil. La **PSP** no guarda el momento exacto (los estados pesan decenas de
-   MB): se guarda con el menú del propio juego. Las tres se juegan de lado, con L1/L2/R1/R2 y las palancas
-   dibujadas (la PSP solo tiene una).
+   puesta en la carpeta de juegos) va mejor, y guarda sola el momento exacto como una Game Boy. La **PSP** no
+   guarda el momento exacto (los estados pesan decenas de MB): se guarda con el menú del propio juego. Las dos
+   se juegan de lado, con L1/L2/R1/R2 y las palancas dibujadas (la PSP solo tiene una).
+   La **PlayStation 2** se quitó el 29-11-2026 (no tienes juegos suyos): sus discos (`.iso` con «BOOT2», `.chd`
+   de DVD...) solo se reconocen para no confundirlos con los de PSP o PS1, y no salen en ninguna lista.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
    **Favoritos:** manteniendo pulsado un juego **3 segundos** se marca como favorito (una barra va
    llenando la fila mientras cuenta y vibra al llegar): pasa al principio de la lista, con una
@@ -81,7 +81,7 @@ en «Game Boy Advance».
 ## Enviar el juego a la tele (Android TV / Google TV)
 
 Desde un juego: menú ⋮ → **«Enviar a la tele»**. La app busca por wifi los aparatos (tele, tablet) que
-tengan abierta la app **EmulaNintendo TV** (módulo `tv`) y les manda la imagen del juego (~30 fotogramas por
+tengan abierta la app **EmulaGames TV** (módulo `tv`) y les manda la imagen del juego (~30 fotogramas por
 segundo, JPEG por TCP, puerto 38650). Los mandos siguen en el móvil y **el sonido sigue saliendo por el
 móvil**. La lista solo enseña aparatos con esa app **abierta**; no detecta teles o Chromecast en general.
 
@@ -99,7 +99,7 @@ desde la lista de apps de la tele.
 
 **Tablet Android (8.0 o superior):** vale el mismo `tv-debug.apk`; se instala con la tablet por USB
 (`adb install`) o copiando el archivo y permitiendo instalar de orígenes desconocidos, y sale con su icono
-«EmulaNintendo TV». Móvil y tablet deben estar en la misma wifi (o la tablet, conectada al punto de acceso
+«EmulaGames TV». Móvil y tablet deben estar en la misma wifi (o la tablet, conectada al punto de acceso
 del móvil; entonces puede hacer falta escribir su IP). Un iPad no vale.
 
 El protocolo está en `tvlink/` y hay herramientas de prueba sin tele en
@@ -126,13 +126,15 @@ tools/                     generadores de las ROM de demostración (Python)
 cores/LEEME.md             de dónde viene el núcleo y cómo actualizarlo
 ```
 
-> El nombre de la app es **EmulaNintendo**, pero el identificador interno del paquete sigue siendo
+> El nombre de la app es **EmulaGames**, pero el identificador interno del paquete sigue siendo
 > `com.emulajuegos.app` (carpetas `com/emulajuegos/...`): cambiarlo crearía una app nueva en el móvil y
-> se perderían la carpeta elegida, las partidas y los favoritos.
+> se perderían la carpeta elegida, las partidas y los favoritos. Por lo mismo siguen con el nombre viejo el
+> tipo de servicio que anuncia la app de la tele (`_emulanintendo._tcp`) y la marca `.emulanintendo` de los
+> archivos de la PSP: no se ven y cambiarlos solo obligaría a repetir cosas.
 
 ### Demos propias
 
-`Demo EmulaNintendo` son programas escritos para esta app (sin derechos de nadie); se ven en cada
+`Demo EmulaGames` son programas escritos para esta app (sin derechos de nadie); se ven en cada
 consola y sirven para probar sin ninguna ROM comercial:
 
 - **Game Boy / Game Boy Color** (`python tools/crear_demo_gb.py`): la cruceta mueve una pelota,
@@ -181,12 +183,15 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F10 | Mandos más grandes (cruceta, A/B, Select/Start) y A/B más a la izquierda, con más hueco respecto a la cruceta | ✅ |
 | F11 | Favoritos: mantener 3 s un juego lo sube al principio de la lista; al quitarlo vuelve a su sitio | ✅ |
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
-| F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
+| F13 | Enviar el juego a la tele por wifi: app «EmulaGames TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
 | F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba) y línea perimetral clara en cruceta, botones y pastillas | ✅ |
 | F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones; sin Guardar/Cargar; pantalla de lado más grande; BIOS fuera de la lista y aviso de qué falta si un juego no arranca | ✅ |
 | F16 | Pantalla del juego más grande con el móvil de lado (GBA y MAME): marco fino sin piloto ni rótulo y la barra de arriba encima con solo salir y menú | ✅ |
 | F17 | Sin botones de Guardar ni Cargar en ninguna consola: la partida se guarda sola al salir y el juego continúa donde lo dejaste (la pila del cartucho sigue como en el original; «Reiniciar juego» empieza de cero) | ✅ |
 | F18 | Consola nueva: PSP (PPSSPP), con su palanca y los botones △ ○ ✕ □; comprueba el archivo antes de abrirlo (un `.iso` que no es de PSP cerraba la app) | 🟡 (el núcleo carga y arranca en tu móvil; sin probar con un juego de PSP de verdad: los de la carpeta «Juegos psp» eran de PS1) |
 | F19 | Consola nueva: PlayStation (PCSX ReARMed), con L1/L2/R1/R2 y las dos palancas; reconoce `.cue`+`.bin`, `.chd`, `.iso` y `.pbp` mirando dentro | ✅ |
-| F20 | Consola nueva: PlayStation 2 (ARMSX2) | 🟡 (puesta en la lista y comprobada solo hasta el aviso «Falta la BIOS de PS2»: no tienes BIOS de PS2 y no la puedo conseguir; sin probar jugando) |
-| F21 | MAME: botones 1–6 en dos columnas, más grandes (o 3 enormes desde el menú) y la lista dice qué le falta a cada juego | 🟡 (en la versión instalada en tu móvil; sin que yo la haya visto todavía) |
+| F20 | Consola nueva: PlayStation 2 (ARMSX2) | ↩ retirada en F23 (nunca llegó a jugarse: no tenías BIOS de PS2 ni juegos suyos) |
+| F21 | MAME: botones 1–6 en dos columnas, más grandes (o 3 enormes desde el menú) y la lista dice qué le falta a cada juego | ✅ |
+| F22 | Icono de la PlayStation con la forma de la consola (caja gris baja y ancha con la tapa redonda del disco, los dos puertos de mando y las ranuras de tarjeta) | 🟡 (instalado en tu móvil; sin que yo lo haya visto en pantalla porque el móvil estaba bloqueado: dime si se parece) |
+| F23 | Quitada la consola PlayStation 2 y su núcleo ARMSX2 (la app pesa 12,5 MB menos; sus discos solo se reconocen para no confundirlos con los de PSP o PS1) | 🟡 (compila, pasan las 61 pruebas e instalada en tu móvil; sin verla en pantalla) |
+| F24 | Cambio de nombre a **EmulaGames**: icono del móvil, pantalla principal, rótulo del marco de la Game Boy, app de la tele («EmulaGames TV»), demos, README, carpeta del PC y repositorio de GitHub | 🟡 (repositorio de GitHub ya renombrado a `EmulaGames-Android` y app instalada en tu móvil con el nombre nuevo, que comprobé en el APK y no en pantalla; los cambios siguen sin subirse hasta que lo ordenes) |

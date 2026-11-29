@@ -16,7 +16,7 @@ android {
         versionName = "0.1.0"
 
         // Nombre bajo el icono. La copia de pruebas lo cambia (ver buildTypes.debug).
-        manifestPlaceholders["appLabel"] = "EmulaNintendo"
+        manifestPlaceholders["appLabel"] = "EmulaGames"
 
         // Solo arm64-v8a: los nucleos de emulacion (jniLibs) y LibretroDroid se
         // empaquetan unicamente para esta arquitectura (todos los moviles desde 2017).
@@ -32,7 +32,7 @@ android {
             // la app real: gradlew assembleDebug -PidSuffix=.pruebas
             val suffix = (project.findProperty("idSuffix") as String?).orEmpty()
             applicationIdSuffix = suffix
-            if (suffix.isNotEmpty()) manifestPlaceholders["appLabel"] = "EmulaNintendo PRUEBAS"
+            if (suffix.isNotEmpty()) manifestPlaceholders["appLabel"] = "EmulaGames PRUEBAS"
         }
         release {
             isMinifyEnabled = false

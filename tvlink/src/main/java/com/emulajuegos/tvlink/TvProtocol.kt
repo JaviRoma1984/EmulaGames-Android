@@ -62,12 +62,12 @@ object TvProtocol {
         }
     }
 
-    /** Lee la respuesta; lanza [IOException] si lo que contesta no es la app de la tele de EmulaNintendo. */
+    /** Lee la respuesta; lanza [IOException] si lo que contesta no es la app de la tele de EmulaGames. */
     fun readProbeReply(input: InputStream): String {
         val data = DataInputStream(input)
         val magic = ByteArray(MAGIC_REPLY.size)
         data.readFully(magic)
-        if (!magic.contentEquals(MAGIC_REPLY)) throw IOException("No es la app de la tele de EmulaNintendo")
+        if (!magic.contentEquals(MAGIC_REPLY)) throw IOException("No es la app de la tele de EmulaGames")
         val version = data.readUnsignedByte()
         if (version != VERSION) throw IOException("Versión del protocolo no compatible: $version (esta app usa la $VERSION)")
         return data.readUTF()
@@ -130,7 +130,7 @@ object TvProtocol {
 
         /**
          * Lee cómo se presenta quien conecta: un emisor que va a mandar el juego ([Intro.STREAM]) o alguien
-         * que solo pregunta ([Intro.PROBE]). Lanza [IOException] si no es de EmulaNintendo.
+         * que solo pregunta ([Intro.PROBE]). Lanza [IOException] si no es de EmulaGames.
          */
         fun intro(): Intro {
             val magic = ByteArray(MAGIC.size)
@@ -138,7 +138,7 @@ object TvProtocol {
             val kind = when {
                 magic.contentEquals(MAGIC) -> Intro.STREAM
                 magic.contentEquals(MAGIC_PROBE) -> Intro.PROBE
-                else -> throw IOException("No es un emisor de EmulaNintendo")
+                else -> throw IOException("No es un emisor de EmulaGames")
             }
             val version = data.readUnsignedByte()
             if (version != VERSION) throw IOException("Versión del protocolo no compatible: $version (esta app usa la $VERSION)")

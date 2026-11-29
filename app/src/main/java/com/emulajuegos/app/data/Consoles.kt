@@ -6,10 +6,10 @@ import androidx.compose.ui.graphics.Color
 enum class PadStyle { GAMEBOY, GAMEBOY_ADVANCE, ARCADE, PSP, PLAYSTATION }
 
 /** Forma del icono que se dibuja en la tarjeta de cada consola. */
-enum class GlyphKind { HANDHELD_PORTRAIT, HANDHELD_LANDSCAPE, ARCADE, PSP, PS1, PS2 }
+enum class GlyphKind { HANDHELD_PORTRAIT, HANDHELD_LANDSCAPE, ARCADE, PSP, PS1 }
 
 /**
- * Una consola: la familia Game Boy, las de Sony (PSP, PlayStation y PlayStation 2) o la maquina recreativa de MAME.
+ * Una consola: la familia Game Boy, las de Sony (PSP y PlayStation) o la maquina recreativa de MAME.
  * Las versiones "gemelas"
  * (Pocket, Light, SP, Micro...) usan exactamente los mismos juegos que su familia, asi que comparten
  * entrada: lo unico que cambia entre ellas es el aspecto de la pantalla (paleta).
@@ -45,12 +45,10 @@ data class ConsoleDef(
      * uno (se borra la copia del anterior para no llenar el movil).
      */
     val bigFiles: Boolean = false,
-    /** Tiene palancas analogicas en el mando de la pantalla (PSP, PlayStation y PlayStation 2). */
+    /** Tiene palancas analogicas en el mando de la pantalla (PSP y PlayStation). */
     val analog: Boolean = false,
-    /** Con dos palancas (la izquierda y la derecha): PlayStation y PlayStation 2; la PSP solo tiene una. */
+    /** Con dos palancas (la izquierda y la derecha): la PlayStation; la PSP solo tiene una. */
     val twoSticks: Boolean = false,
-    /** No arranca sin una BIOS de la consola (la PS2); la PS1 funciona sin ella, con una de emergencia. */
-    val needsBios: Boolean = false,
 ) {
     /** Se juega con el movil de lado (Game Boy Advance, PSP y MAME); Game Boy y Color, en vertical. */
     val landscape: Boolean get() = padStyle != PadStyle.GAMEBOY
@@ -70,9 +68,8 @@ object Consoles {
     // PPSSPP: el emulador de PSP (libretro). Necesita sus archivos de sistema (ver PspAssets).
     private const val PSP_CORE = "libppsspp_libretro_android.so"
 
-    // PCSX ReARMed (PlayStation) y ARMSX2 (PlayStation 2, de la familia de PCSX2 y pensado para moviles ARM).
+    // PCSX ReARMed: el emulador de PlayStation.
     private const val PS1_CORE = "libpcsx_rearmed_libretro_android.so"
-    private const val PS2_CORE = "libarmsx2_libretro_android.so"
 
     val GB = ConsoleDef(
         id = "gb", name = "Game Boy", maker = "Nintendo", year = 1989,
@@ -160,31 +157,6 @@ object Consoles {
     )
 
     /**
-     * PlayStation 2 (ARMSX2, de la familia de PCSX2): discos en .iso, .chd o .cso. Necesita una BIOS de PS2 de
-     * la propia consola del usuario (no se puede incluir ni bajar). Se pinta con OpenGL ES. Es una consola muy
-     * pesada: en un movil de gama media muchos juegos irán lentos. Sin autoguardado del momento exacto.
-     */
-    val PS2 = ConsoleDef(
-        id = "ps2", name = "PlayStation 2", maker = "Sony", year = 2000,
-        family = "PS2",
-        extensions = listOf("iso", "chd", "cso"),
-        coreLib = PS2_CORE,
-        screenAspect = 4f / 3f,
-        padStyle = PadStyle.PLAYSTATION,
-        glyph = GlyphKind.PS2,
-        colorStart = Color(0xFF4F7BFF), colorEnd = Color(0xFF10163A),
-        coreOptions = listOf(
-            "armsx2_renderer" to "OpenGL", // el nucleo usaria Vulkan solo; LibretroDroid pinta con OpenGL ES
-        ),
-        tagline = "Sony · 2000 · Discos .iso .chd",
-        resumable = false,
-        bigFiles = true,
-        analog = true,
-        twoSticks = true,
-        needsBios = true,
-    )
-
-    /**
      * MAME: los juegos son los .zip de cada recreativa (pacman.zip, sf2.zip...). Los que son clones
      * necesitan el .zip de su «padre» y algunos la BIOS (neogeo.zip...), que tienen que estar en la misma
      * carpeta: la app copia todos los .zip de MAME al jugar.
@@ -207,14 +179,14 @@ object Consoles {
         resumable = false, // en una recreativa no se guarda la partida
     )
 
-    val all: List<ConsoleDef> = listOf(GB, GBC, GBA, PS1, PS2, PSP, MAME)
+    val all: List<ConsoleDef> = listOf(GB, GBC, GBA, PS1, PSP, MAME)
 
     fun byId(id: String): ConsoleDef? = all.firstOrNull { it.id == id }
 
     /**
      * Las consolas a las que puede pertenecer un archivo por su extension. Casi siempre es una sola; las imagenes de
-     * disco (.iso, .chd, .pbp, .cso) pueden ser de PSP, PlayStation o PlayStation 2: ahi hay que mirar dentro del
-     * archivo (ver DiscSniffer).
+     * disco (.iso, .chd, .pbp, .cso) pueden ser de PSP o de PlayStation (o de una PlayStation 2, que ya no se
+     * emula): ahi hay que mirar dentro del archivo (ver DiscSniffer).
      */
     fun candidates(ext: String): List<ConsoleDef> {
         val e = ext.lowercase()

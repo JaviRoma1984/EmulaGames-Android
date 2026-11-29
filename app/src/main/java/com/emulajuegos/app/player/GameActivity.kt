@@ -83,7 +83,7 @@ class GameActivity : ComponentActivity() {
                             when {
                                 gameId.startsWith("mame/") ->
                                     "Preparando juego…\nCopiando el .zip de MAME y los que necesita (la primera vez tarda)"
-                                gameId.startsWith("psp/") || gameId.startsWith("ps1/") || gameId.startsWith("ps2/") ->
+                                gameId.startsWith("psp/") || gameId.startsWith("ps1/") ->
                                     "Preparando juego…\nCopiando el juego (pesa cientos de MB: la primera vez tarda)"
                                 else -> "Preparando juego…"
                             },

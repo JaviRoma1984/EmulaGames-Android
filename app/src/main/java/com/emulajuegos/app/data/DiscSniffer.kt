@@ -2,7 +2,8 @@ package com.emulajuegos.app.data
 
 /**
  * Mira DENTRO de una imagen de disco para saber de qué consola es. Las extensiones .iso, .chd, .pbp y .cso las
- * usan la PSP, la PlayStation y la PlayStation 2, así que el nombre no basta:
+ * usan la PSP, la PlayStation y la PlayStation 2 (esta ya no se emula, pero sus discos se reconocen para no
+ * confundirlos con los de las otras), así que el nombre no basta:
  *  - `.iso`: ISO 9660. La PSP lleva la carpeta «PSP_GAME»; PlayStation y PlayStation 2 llevan «SYSTEM.CNF»,
  *    donde PS2 dice «BOOT2» y PS1 dice «BOOT».
  *  - `.chd`: cabecera de MAME. Los CD (PlayStation) guardan sectores de 2448 bytes y los DVD (PlayStation 2),
@@ -14,6 +15,9 @@ package com.emulajuegos.app.data
 object DiscSniffer {
 
     enum class Kind { PSP, PS1, PS2, UNKNOWN }
+
+    /** Las extensiones de imagen de disco: se mira dentro siempre, aunque solo una consola las use (para apartar las de PS2). */
+    val EXTENSIONS = setOf("iso", "chd", "pbp", "cso")
 
     /** Un disco de PSP (UMD) no llega a 2 GB: un .cso más grande es un DVD de PS2. */
     private const val UMD_MAX_BYTES = 2_000_000_000L

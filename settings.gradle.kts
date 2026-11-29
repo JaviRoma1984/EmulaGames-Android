@@ -19,7 +19,7 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "EmulaNintendo-Android"
+rootProject.name = "EmulaGames-Android"
 include(":app")
 // Protocolo compartido entre el movil (emisor) y la app de la tele (receptor).
 include(":tvlink")

@@ -134,7 +134,7 @@ class EmulatorSession(
 
     // ---- envio de la imagen a la tele (wifi) ----
     // Las copias de pantalla se piden desde un hilo propio, para no cargar el principal ~30 veces por segundo.
-    private val copyThread = HandlerThread("emulanintendo-copia").apply { start() }
+    private val copyThread = HandlerThread("emulagames-copia").apply { start() }
     private val copyHandler = Handler(copyThread.looper)
 
     /** Manda la pantalla del juego a la app de la tele; ver [TvSender]. */
@@ -276,7 +276,7 @@ class EmulatorSession(
         if (buttons.isNotEmpty()) interacted = true
     }
 
-    /** Palanca analógica derecha (PlayStation y PlayStation 2): igual que [setStick]. */
+    /** Palanca analógica derecha (PlayStation): igual que [setStick]. */
     fun setRightStick(x: Float, y: Float) {
         if (x == rightX && y == rightY) return
         rightX = x
@@ -299,7 +299,7 @@ class EmulatorSession(
         }
     }
 
-    /** Palanca analógica izquierda (PSP, PlayStation y PlayStation 2): [x] e [y] de -1 a 1, con Y positivo hacia abajo; (0, 0) = suelta. */
+    /** Palanca analógica izquierda (PSP y PlayStation): [x] e [y] de -1 a 1, con Y positivo hacia abajo; (0, 0) = suelta. */
     fun setStick(x: Float, y: Float) {
         if (x == stickX && y == stickY) return
         stickX = x
