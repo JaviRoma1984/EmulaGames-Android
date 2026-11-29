@@ -350,9 +350,18 @@ private interface SideLayout {
     val h: Float
     fun hit(p: Offset): Set<PadButton>
 
-    /** Centro y radio de la palanca analógica de esta mitad, si la tiene (la PSP). */
+    /** Centro y radio de la palanca analógica de esta mitad, si la tiene (la PSP y la PlayStation). */
     val stickCenter: Offset? get() = null
     val stickRadius: Float get() = 0f
+
+    /** Cuánto del radio hay que recorrer con el dedo para llegar al máximo (1 = el borde de la base). */
+    val stickFullTravel: Float get() = 1f
+
+    /** Hasta dónde, desde el centro, un dedo cuenta como «sobre la palanca». */
+    val stickGrab: Float get() = stickRadius * 1.7f
+
+    /** La palanca hace también de cruceta (ocho direcciones) y lleva zona muerta: la PlayStation no tiene cruceta. */
+    val stickIsDpad: Boolean get() = false
 }
 
 private class SideGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
@@ -520,20 +529,15 @@ private class PspGeometry(val side: PadSide, override val w: Float, override val
 }
 
 /**
- * Mando de PlayStation con el móvil de lado. Izquierda: L2 y L1 arriba, la cruceta y, debajo, la palanca
- * izquierda, con Select abajo. Derecha: R2 y R1 arriba, los cuatro botones en rombo (△ ○ ✕ □), grandes y en el
- * medio (no hay palanca derecha), con Start abajo. Los botones son los del mando de libretro: ✕ = B, ○ = A,
- * □ = Y, △ = X, L1 = L, R1 = R.
+ * Mando de PlayStation con el móvil de lado. Izquierda: L2 y L1 arriba, una sola palanca grande en el medio (sin
+ * cruceta: la palanca también «pulsa» la cruceta, en ocho direcciones) y Select abajo. Derecha: R2 y R1 arriba, los
+ * cuatro botones en rombo (△ ○ ✕ □), grandes y en el medio (no hay palanca derecha), con Start abajo. Los botones
+ * son los del mando de libretro: ✕ = B, ○ = A, □ = Y, △ = X, L1 = L, R1 = R.
  */
 private class PlaystationGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
     val shoulder = Size(w * 0.62f, h * 0.075f)
     val upperC = Offset(w * 0.50f, h * 0.055f) // L2 / R2
     val lowerC = Offset(w * 0.50f, h * 0.145f) // L1 / R1
-
-    // Izquierda
-    val dpadR = min(w * 0.30f, h * 0.14f)
-    val armW = dpadR * 0.66f
-    val dpadC = Offset(w * 0.50f, h * 0.37f)
 
     // Derecha: sin palanca debajo, los botones se agrandan hasta ocupar ~84 % del ancho de la mitad (antes ~69 %) y
     // bajan al medio de la altura libre, entre R1 y Start; el rombo se junta un poco (1,8 radios) para que quepan.
@@ -545,9 +549,14 @@ private class PlaystationGeometry(val side: PadSide, override val w: Float, over
     val crossC = faceC + Offset(0f, faceD)
     val squareC = faceC + Offset(-faceD, 0f)
 
-    // Solo la palanca izquierda: la mitad derecha no lleva palanca
-    override val stickRadius = min(w * 0.27f, h * 0.11f)
-    override val stickCenter: Offset? = if (side == PadSide.LEFT) Offset(w * 0.50f, h * 0.70f) else null
+    // Izquierda: sin cruceta, solo la palanca; grande (antes 0,27 de ancho y 0,11 de alto) y a la misma altura que los
+    // botones de la otra mitad. Se llega al máximo con el dedo al 85 % del radio y se agarra desde algo más lejos que
+    // su base, sin pisar L1 ni Select.
+    override val stickRadius = min(w * 0.38f, h * 0.25f)
+    override val stickCenter: Offset? = if (side == PadSide.LEFT) Offset(w * 0.50f, h * 0.52f) else null
+    override val stickFullTravel = StickMath.FULL_TRAVEL
+    override val stickGrab = stickRadius * 1.45f
+    override val stickIsDpad = true
 
     val pill = Size(min(w * 0.40f, h * 0.28f), min(w * 0.09f, h * 0.06f))
     // Select (izquierda) / Start (derecha): su rótulo va debajo, así que la pastilla sube un poco para que quepa
@@ -556,16 +565,6 @@ private class PlaystationGeometry(val side: PadSide, override val w: Float, over
     override fun hit(p: Offset): Set<PadButton> {
         val out = HashSet<PadButton>(3)
         if (side == PadSide.LEFT) {
-            val d = p - dpadC
-            if (d.getDistance() <= dpadR * 1.3f) {
-                val t = dpadR * 0.2f
-                val ax = abs(d.x)
-                val ay = abs(d.y)
-                if (d.x > t && ay < d.x * 1.73f) out += PadButton.RIGHT
-                if (d.x < -t && ay < ax * 1.73f) out += PadButton.LEFT
-                if (d.y > t && ax < d.y * 1.73f) out += PadButton.DOWN
-                if (d.y < -t && ax < ay * 1.73f) out += PadButton.UP
-            }
             if (hitRect(p, upperC, shoulder)) out += PadButton.L2
             if (hitRect(p, lowerC, shoulder)) out += PadButton.L
             if (hitPill(p, pillC, pill, 0f)) out += PadButton.SELECT
@@ -638,6 +637,7 @@ fun GamePadSide(
             .onSizeChanged { areaSize = it }
             .pointerInput(geo) {
                 awaitPointerEventScope {
+                    var digital: Set<PadButton> = emptySet() // direcciones que la palanca «pulsa» ahora (PlayStation)
                     while (true) {
                         val event = awaitPointerEvent()
                         val now = HashSet<PadButton>()
@@ -645,9 +645,9 @@ fun GamePadSide(
                         val stickC = geo.stickCenter
                         for (change in event.changes) {
                             if (change.pressed) {
-                                if (stickC != null && (change.position - stickC).getDistance() <= geo.stickRadius * 1.7f) {
+                                if (stickC != null && (change.position - stickC).getDistance() <= geo.stickGrab) {
                                     // Sobre la palanca: el dedo manda lo que se aleja del centro de la base.
-                                    val v = (change.position - stickC) / geo.stickRadius
+                                    val v = (change.position - stickC) / (geo.stickRadius * geo.stickFullTravel)
                                     val len = v.getDistance()
                                     moved = if (len > 1f) v / len else v
                                 } else {
@@ -656,16 +656,24 @@ fun GamePadSide(
                             }
                             change.consume()
                         }
+                        // La palanca de la PlayStation hace también de cruceta: ocho direcciones, con histéresis.
+                        val dirs: Set<PadButton> = if (geo.stickIsDpad) StickMath.directions(moved, digital) else emptySet()
+                        now += dirs
                         if (now != pressed) {
-                            if (now.any { it !in pressed }) {
+                            if ((now - dirs).any { it !in pressed }) {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            } else if (dirs.isNotEmpty() && digital.isEmpty()) {
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) // un toque suave al «engranar»
                             }
                             pressed = now
                             currentOnButtons(now)
                         }
+                        digital = dirs
                         if (moved != stick) {
                             stick = moved
-                            currentOnStick?.invoke(moved.x, moved.y)
+                            // La PlayStation lleva zona muerta y recorrido reescalado; las demás mandan lo que hace el dedo.
+                            val out = if (geo.stickIsDpad) StickMath.analog(moved) else moved
+                            currentOnStick?.invoke(out.x, out.y)
                         }
                     }
                 }
@@ -689,7 +697,6 @@ private fun DrawScope.drawSide(g: SideLayout, on: Set<PadButton>, stick: Offset,
         is PlaystationGeometry -> if (g.side == PadSide.LEFT) {
             drawShoulder(g.upperC, g.shoulder, PadButton.L2 in on, "L2", paint)
             drawShoulder(g.lowerC, g.shoulder, PadButton.L in on, "L1", paint)
-            drawDpad(g.dpadC, g.dpadR, g.armW, on)
             g.stickCenter?.let { drawStick(it, g.stickRadius, stick) }
             drawPillAt(g.pillC, g.pill, 0f, PadButton.SELECT in on, "SELECT", paint)
         } else {

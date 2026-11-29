@@ -216,7 +216,7 @@ private fun Header(folder: FolderState, onPickFolder: () -> Unit, onOpenFolder: 
 @Composable
 private fun Subtitle(folder: FolderState) {
     if (folder.done) {
-        Text("Elige tu Game Boy", fontSize = 14.sp, lineHeight = 18.sp, color = Pal.TextDim)
+        Text("Elige tu consola", fontSize = 14.sp, lineHeight = 18.sp, color = Pal.TextDim)
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

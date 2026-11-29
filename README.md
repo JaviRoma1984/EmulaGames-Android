@@ -44,8 +44,13 @@ EmulaNintendo y, desde el 29-11-2026, EmulaGames.)
    La **PlayStation** funciona sin BIOS (con una de emergencia); con la de tu consola (`scph…bin`, 512 KB,
    puesta en la carpeta de juegos) va mejor, y guarda sola el momento exacto como una Game Boy. La **PSP** no
    guarda el momento exacto (los estados pesan decenas de MB): se guarda con el menú del propio juego. Las dos
-   se juegan de lado, con L1/L2/R1/R2 (en la PSP, L y R) y una sola palanca, la izquierda; los botones △ ○ ✕ □ van
-   grandes a la derecha, sin palanca.
+   se juegan de lado, con L1/L2/R1/R2 (en la PSP, L y R). La PSP lleva cruceta y palanca; la PlayStation, **sin cruceta**:
+   una palanca grande a la izquierda (también «pulsa» la cruceta, en 8 direcciones, con zona muerta y un toque suave al
+   engranar) y los botones △ ○ ✕ □ grandes a la derecha, sin palanca.
+   **Mando físico (Bluetooth o USB):** vale en todas las consolas a la vez que el mando de la pantalla. Los cuatro botones
+   de la derecha se cruzan por posición, como el RetroPad (el de abajo es B, la ✕ de PlayStation; el de la derecha, A; el de la
+   izquierda, Y; el de arriba, X), y se usan la cruceta, L1/R1, L2/R2, Start/Select y las dos palancas (en las consolas sin
+   palanca, la izquierda hace de cruceta).
    La **PlayStation 2** se quitó el 29-11-2026 (no tienes juegos suyos): sus discos (`.iso` con «BOOT2», `.chd`
    de DVD...) solo se reconocen para no confundirlos con los de PSP o PS1, y no salen en ninguna lista.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
@@ -197,3 +202,6 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F23 | Quitada la consola PlayStation 2 y su núcleo ARMSX2 (la app pesa 12,5 MB menos; sus discos solo se reconocen para no confundirlos con los de PSP o PS1) | 🟡 (compila, pasan las 61 pruebas e instalada en tu móvil; sin verla en pantalla) |
 | F24 | Cambio de nombre a **EmulaGames**: icono del móvil, pantalla principal, rótulo del marco de la Game Boy, app de la tele («EmulaGames TV»), demos, README, carpeta del PC y repositorio de GitHub | 🟡 (repositorio de GitHub ya renombrado a `EmulaGames-Android` y app instalada en tu móvil con el nombre nuevo, que comprobé en el APK y no en pantalla; los cambios siguen sin subirse hasta que lo ordenes) |
 | F25 | Mando de PlayStation sin la palanca derecha y con los botones △ ○ ✕ □ más grandes (ocupan ~84 % del ancho de su mitad, antes ~69 %) y en el medio de la altura | 🟡 (instalado en tu móvil; lo estás probando tú, sin que yo lo haya visto en pantalla) |
+| F26 | PlayStation sin cruceta: una sola palanca grande en el medio (a la altura de los botones), que también hace de cruceta (8 direcciones con histéresis) y lleva zona muerta, recorrido corto (máximo con el dedo al 85 % del radio) y un toque suave al engranar | 🟡 (instalado en tu móvil; sin verlo yo en pantalla) |
+| F27 | Mando físico Bluetooth/USB en todas las consolas: botones cruzados por posición (abajo = B), cruceta, L1/R1, L2/R2, Start/Select y las dos palancas, sumados a los de la pantalla | 🟡 (hecho y con pruebas automáticas; sin probar con un mando de verdad) |
+| F28 | Pantalla principal: «Elige tu consola» (antes decía «Elige tu Game Boy») | 🟡 (instalado) |

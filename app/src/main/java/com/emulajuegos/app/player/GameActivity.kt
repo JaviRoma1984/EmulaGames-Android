@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -135,6 +137,13 @@ class GameActivity : ComponentActivity() {
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) s.onActivityResume()
         }
     }
+
+    // Un mando físico (Bluetooth o USB): sus botones y palancas van al juego, sumados a los del mando de la pantalla.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        session?.onGamepadKey(event) == true || super.dispatchKeyEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        session?.onGamepadMotion(event) == true || super.dispatchGenericMotionEvent(event)
 
     override fun onResume() {
         super.onResume()

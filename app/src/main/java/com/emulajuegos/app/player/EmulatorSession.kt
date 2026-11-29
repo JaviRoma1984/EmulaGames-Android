@@ -4,11 +4,13 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.PixelCopy
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -98,9 +100,18 @@ class EmulatorSession(
     private var pendingResume = console.resumable && store.canResume()
     /** Mientras se recupera la partida el juego se queda en pausa (sin enseñar «PAUSA»). */
     private var resuming = false
+    /** Lo que se le ha mandado ya al juego: la suma de todo lo de abajo. */
     private var pressed: Set<PadButton> = emptySet()
-    private var stickX = 0f
+    private var touchPressed: Set<PadButton> = emptySet() // botones del mando de la pantalla
+    private var padKeys: Set<PadButton> = emptySet() // botones de un mando físico (teclas)
+    private var padAxes: Set<PadButton> = emptySet() // su cruceta (HAT) y gatillos (ejes)
+    private var padStickDirs: Set<PadButton> = emptySet() // su palanca izquierda como cruceta, en consolas sin palanca
+    private var stickX = 0f // palanca del mando de la pantalla
     private var stickY = 0f
+    private var padLeft = Offset.Zero // palancas del mando físico
+    private var padRight = Offset.Zero
+    private var sentLeft = Offset.Zero // lo último que se mandó al juego
+    private var sentRight = Offset.Zero
     private var lastSram: ByteArray?
     private var flusher: Job? = null
 
@@ -201,8 +212,16 @@ class EmulatorSession(
     fun onActivityResume() {
         activityResumed = true
         pressed = emptySet() // LibretroDroid recrea su estado de entrada al reanudar
+        touchPressed = emptySet()
+        padKeys = emptySet()
+        padAxes = emptySet()
+        padStickDirs = emptySet()
         stickX = 0f
         stickY = 0f
+        padLeft = Offset.Zero
+        padRight = Offset.Zero
+        sentLeft = Offset.Zero
+        sentRight = Offset.Zero
         updateLifecycle()
         flusher?.cancel()
         flusher = activity.lifecycleScope.launch(Dispatchers.Default) {
@@ -263,7 +282,15 @@ class EmulatorSession(
 
     // ---------------------------------------------------------------- mando
 
+    /** Los botones del mando de la pantalla (los dedos). */
     fun setPressed(buttons: Set<PadButton>) {
+        touchPressed = buttons
+        applyPressed()
+    }
+
+    /** Suma el mando de la pantalla y el de un mando físico y manda al juego solo lo que cambia. */
+    private fun applyPressed() {
+        val buttons = touchPressed + padKeys + padAxes + padStickDirs
         if (buttons == pressed) return
         val old = pressed
         for (b in old - buttons) retroView.sendKeyEvent(KeyEvent.ACTION_UP, b.keyCode)
@@ -291,8 +318,57 @@ class EmulatorSession(
         if (x == stickX && y == stickY) return
         stickX = x
         stickY = y
-        retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y)
-        if (x != 0f || y != 0f) interacted = true
+        applySticks()
+    }
+
+    /** Palanca izquierda: manda la que esté más movida, la de la pantalla o la del mando físico. La derecha, solo la del mando. */
+    private fun applySticks() {
+        val touch = Offset(stickX, stickY)
+        val left = if (padLeft.getDistance() > touch.getDistance()) padLeft else touch
+        if (left != sentLeft) {
+            sentLeft = left
+            retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, left.x, left.y)
+            if (left != Offset.Zero) interacted = true
+        }
+        if (padRight != sentRight) {
+            sentRight = padRight
+            retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, padRight.x, padRight.y)
+            if (padRight != Offset.Zero) interacted = true
+        }
+    }
+
+    // ---------------------------------------------------------------- mando físico (Bluetooth o USB)
+
+    /** Una tecla de un mando físico. Devuelve true si la usa el juego (para que el sistema no la tome como «Atrás»...). */
+    fun onGamepadKey(event: KeyEvent): Boolean {
+        if (!GamepadInput.isGamepad(event)) return false
+        val button = GamepadInput.buttonFor(event.keyCode) ?: return false
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> padKeys = padKeys + button
+            KeyEvent.ACTION_UP -> padKeys = padKeys - button
+        }
+        applyPressed()
+        return true
+    }
+
+    /** Los ejes de un mando físico: cruceta (HAT), gatillos y las dos palancas. */
+    fun onGamepadMotion(event: MotionEvent): Boolean {
+        if (!GamepadInput.isGamepad(event) || event.action != MotionEvent.ACTION_MOVE) return false
+        val s = GamepadInput.read(event)
+        padAxes = s.buttons
+        if (console.analog) {
+            padLeft = StickMath.analog(s.left)
+            padRight = StickMath.analog(s.right)
+            padStickDirs = emptySet()
+        } else {
+            // Game Boy, Advance y recreativas no tienen palanca: la izquierda del mando hace de cruceta.
+            padLeft = Offset.Zero
+            padRight = Offset.Zero
+            padStickDirs = StickMath.directions(s.left, padStickDirs)
+        }
+        applyPressed()
+        applySticks()
+        return true
     }
 
     // ---------------------------------------------------------------- guardado
