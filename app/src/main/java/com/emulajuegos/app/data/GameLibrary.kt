@@ -23,11 +23,10 @@ data class Game(
     /** Si el juego esta en la carpeta que eligio el usuario. */
     val uri: Uri?,
     val modified: Long,
+    /** Archivo que no se juega pero hace falta junto a otros (la BIOS neogeo.zip de MAME...): no sale en las listas. */
+    val isSupportFile: Boolean = false,
 ) {
     val isLinked: Boolean get() = uri != null
-
-    /** Archivo que no se juega pero hace falta junto a otros (la BIOS neogeo.zip de MAME...): no sale en las listas. */
-    val isSupportFile: Boolean get() = console.id == Consoles.MAME.id && MameSupport.isBios(fileName)
 }
 
 /**
@@ -70,6 +69,9 @@ class GameLibrary(private val context: Context) {
     val storage = AppStorage(context)
     val folder = LinkedFolder(context)
     private val prefs = context.getSharedPreferences("biblioteca", Context.MODE_PRIVATE)
+
+    /** Lo que el núcleo MAME sabe de cada juego (de qué .zip depende, su nombre); null si falta la tabla. */
+    private val mame: MameCatalog? by lazy { MameCatalog.get(context) }
 
     /** Última lectura de la biblioteca (para pintar algo mientras llega la nueva). */
     @Volatile
@@ -171,7 +173,7 @@ class GameLibrary(private val context: Context) {
         }
 
         val snapshot = LibrarySnapshot(
-            games = orderGames(byId.values.toList()),
+            games = orderGames(disambiguateMameTitles(byId.values.toList())),
             unknownFiles = unknown,
             foundInFolder = found,
             folderReadable = readable,
@@ -196,10 +198,13 @@ class GameLibrary(private val context: Context) {
         val main = cacheCopy(game)
         if (game.console.id == Consoles.MAME.id) {
             // Un juego de MAME puede necesitar la BIOS (neogeo.zip...) o el «padre» del que es clon: son otros
-            // .zip de la misma carpeta y el nucleo los busca junto al juego. Se copian todos los de MAME (los
-            // que ya estan al dia se saltan, asi que solo la primera vez tarda).
+            // .zip de la misma carpeta y el nucleo los busca junto al juego. Con la tabla del nucleo se copian
+            // solo esos (su padre, la BIOS de su placa...); sin ella, todos los de MAME. Los que ya estan al
+            // dia se saltan, asi que solo la primera vez tarda.
+            val needed = mame?.let { MameSupport.chain(game.fileName, it).drop(1).toSet() }
             for (other in last.allOf(Consoles.MAME)) {
                 if (other.id == game.id || other.uri == null || other.sizeBytes > MAME_MAX_DEPENDENCY_BYTES) continue
+                if (needed != null && MameSupport.setName(other.fileName) !in needed) continue
                 try {
                     cacheCopy(other)
                 } catch (e: Exception) {
@@ -283,6 +288,7 @@ class GameLibrary(private val context: Context) {
             file = file,
             uri = null,
             modified = file.lastModified(),
+            isSupportFile = isSupportFile(console, file.name),
         )
     }
 
@@ -300,12 +306,38 @@ class GameLibrary(private val context: Context) {
             file = null,
             uri = rom.uri,
             modified = rom.modified,
+            isSupportFile = isSupportFile(console, rom.name),
         )
     }
 
+    /** ¿Es una BIOS o placa común de MAME (neogeo.zip...)? No se juega: no sale en las listas. */
+    private fun isSupportFile(console: ConsoleDef, fileName: String): Boolean =
+        console.id == Consoles.MAME.id && MameSupport.isBios(fileName, mame)
+
     /** Titulo de la lista: el de la recreativa si es de MAME (pacman.zip -> «Pac-Man»), o el nombre limpio del archivo. */
     private fun titleOf(console: ConsoleDef, fileName: String): String =
-        if (console.id == Consoles.MAME.id) MameTitles.titleOf(fileName) else Names.titleFromFileName(fileName)
+        if (console.id == Consoles.MAME.id) MameTitles.titleOf(fileName, mame) else Names.titleFromFileName(fileName)
+
+    /**
+     * Dos recreativas con el mismo título (clones: sf2.zip y sf2ua.zip) salen con su descripción completa de
+     * MAME («... (World 910522)», «... (US 910522)») para poder distinguirlas.
+     */
+    private fun disambiguateMameTitles(games: List<Game>): List<Game> {
+        val catalog = mame ?: return games
+        val repeated = games
+            .filter { it.console.id == Consoles.MAME.id && !it.isSupportFile }
+            .groupBy { it.title }
+            .filterValues { it.size > 1 }
+            .keys
+        if (repeated.isEmpty()) return games
+        return games.map { g ->
+            if (g.console.id == Consoles.MAME.id && g.title in repeated) {
+                catalog.description(MameSupport.setName(g.fileName))?.let { g.copy(title = it) } ?: g
+            } else {
+                g
+            }
+        }
+    }
 
     private fun playedAt(gameId: String): Long? = prefs.getLong(playedKey(gameId), 0L).takeIf { it > 0 }
 

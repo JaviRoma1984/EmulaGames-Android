@@ -19,13 +19,15 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    (y sus subcarpetas) y reparte sola los juegos por la extensión del archivo: `.gb` en Game Boy,
    `.gbc` en Game Boy Color y `.gba` en Game Boy Advance. Lo que no es de Game Boy se ignora.
    **MAME (recreativas):** los `.zip` de la carpeta salen en la tarjeta «MAME» (con el título de las más
-   conocidas: `pacman.zip` → «Pac-Man»). Las ROM de MAME no se incluyen ni se descargan: tienen que ser
-   tuyas y valer para MAME 2003-Plus (la versión 0.78, de 2004: los `.zip` de un MAME moderno suelen no
-   valer). Si un juego es un clon o necesita BIOS, pon también el `.zip` del «padre» o de la BIOS en la misma
-   carpeta: al jugar, la app copia todos los `.zip` de MAME a su caché (la primera vez tarda). **Los juegos
-   de Neo Geo (Metal Slug, King of Fighters...) necesitan la BIOS `neogeo.zip`**: las BIOS no salen en la
-   lista, pero se usan solas. Si un juego no arranca, el aviso dice qué falta en vez de un simple «error 1»
-   (los de Atomiswave y Naomi, como `mslug6.zip`, no existen en este MAME). Se juega con el móvil de lado:
+   conocidas: `pacman.zip` → «Pac-Man»; para el resto, el nombre que lleva el propio núcleo). Las ROM de
+   MAME no se incluyen ni se descargan: tienen que ser tuyas y valer para MAME 2003-Plus (la versión 0.78, de
+   2004: los `.zip` de un MAME moderno suelen no valer). Si un juego es un clon o necesita BIOS, pon también
+   el `.zip` del «padre» o de la BIOS en la misma carpeta. La app sabe de qué `.zip` depende cada juego (tabla
+   sacada del núcleo, `app/src/main/assets/mame_juegos.txt`): al jugar copia a su caché solo el `.zip` del
+   juego y esos (la primera vez tarda). **Los juegos de Neo Geo (Metal Slug, King of Fighters...) necesitan
+   `neogeo.zip`; Bloody Roar 2 necesita `coh1002e.zip`**; las BIOS no salen en la lista, pero se usan solas.
+   Si un juego no arranca, el aviso dice exactamente qué `.zip` falta en vez de un simple «error 1» (los de
+   Atomiswave y Naomi, como `mslug6.zip`, no existen en este MAME). Se juega con el móvil de lado:
    palanca a la izquierda, **MONEDA** (insertar moneda) y **START**, y seis botones numerados del 1 al 6 a
    la derecha. Las recreativas no guardan la partida: no hay Guardar ni Cargar.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
@@ -164,6 +166,6 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F12 | Botón de tres puntos (⋮) en la pantalla principal con el menú de configuración: ahí se elige la carpeta de juegos (marca verde al hecho) y se abre en el explorador; las consolas se reparten en vertical sin la tarjeta de la carpeta | ✅ |
 | F13 | Enviar el juego a la tele por wifi: app «EmulaNintendo TV» (módulo `tv`) y opción «Enviar a la tele» en el menú del juego | 🟡 (probado por mí: envío desde tu móvil real a un receptor en el PC, 28,8 fps, y la app de la tele con búsqueda automática en un emulador; falta probarlo en tu Mi Box y en tu tablet) |
 | F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮) |
-| F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones; sin Guardar/Cargar; pantalla de lado más grande; BIOS fuera de la lista y aviso de qué falta si un juego no arranca | 🟡 (en tu móvil arrancaron `pbobble` y `spang` —hay partidas autoguardadas de las 17:20—; los Metal Slug dan «error 1»: a `mslug2`, `mslug3`, `mslug4`, `mslug5` y `mslugx` les falta la BIOS `neogeo.zip`, `mslug.zip` es de un MAME más nuevo y `mslug6` no existe en este MAME; probado por mí en tu móvil: Donkey Kong sin Guardar/Cargar, el aviso de «Metal Slug 3» y el menú de salir) |
+| F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones; sin Guardar/Cargar; pantalla de lado más grande; BIOS fuera de la lista y aviso de qué falta si un juego no arranca | 🟡 (en tu móvil arrancaron `pbobble` y `spang` —hay partidas autoguardadas de las 17:20—; los Metal Slug dan «error 1»: a `mslug`, `mslug2`, `mslug3`, `mslug4`, `mslug5` y `mslugx` les falta la BIOS `neogeo.zip` (y `mslug.zip` además es de un MAME más nuevo), a Bloody Roar 2 le falta `coh1002e.zip` y `mslug6` no existe en este MAME; probado por mí en tu móvil: Donkey Kong sin Guardar/Cargar, el aviso de «Metal Slug 3» y el menú de salir) |
 | F16 | Pantalla del juego más grande con el móvil de lado (GBA y MAME): marco fino sin piloto ni rótulo y la barra de arriba encima con solo salir y menú | 🟡 (probado por mí en tu móvil: Donkey Kong, Mario Kart y Super Mario Advance 2; falta tu visto bueno) |
 | F17 | Sin botones de Guardar ni Cargar en ninguna consola: la partida se guarda sola al salir y el juego continúa donde lo dejaste (la pila del cartucho sigue como en el original; «Reiniciar juego» empieza de cero) | 🟡 (probado por mí en tu móvil: Tetris 2 volvió con el cursor en VERSUS y Super Mario Advance 2 continuó en «Isla de Yoshi 2»; pantallas sin botones en Game Boy y Advance; falta tu visto bueno) |

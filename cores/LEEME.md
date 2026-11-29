@@ -34,6 +34,11 @@ dentro del APK, en `app/src/main/jniLibs/arm64-v8a/`, y **tienen que llamarse `l
 - **Licencia:** la de MAME, que permite el uso **no comercial**; por eso la app es de uso personal.
 - **No trae juegos:** las ROM (los `.zip` de cada recreativa, con sus «padres» y BIOS) las pone el usuario y
   tienen que valer para MAME 0.78 (el que usa este núcleo).
+- **Tabla de juegos:** `app/src/main/assets/mame_juegos.txt` (6.088 juegos y BIOS: nombre, padre, banderas y
+  descripción) está sacada del propio núcleo con `python tools/sacar_juegos_mame.py <núcleo.so> <salida.txt>`
+  (lee las estructuras `GameDriver` del `.so`). La app la usa para saber qué `.zip` necesita cada juego
+  (su padre, la BIOS de su placa), esconder las BIOS de la lista y decir qué falta si un juego no arranca.
+  **Hay que volver a generarla si se cambia el núcleo.**
 
 ## Cómo actualizarlo
 

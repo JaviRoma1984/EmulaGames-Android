@@ -80,7 +80,7 @@ class GameActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().background(Pal.Bg), contentAlignment = Alignment.Center) {
                         Text(
                             if (gameId.startsWith("mame/")) {
-                                "Preparando juego…\nCopiando los .zip de MAME (la primera vez tarda)"
+                                "Preparando juego…\nCopiando el .zip de MAME y los que necesita (la primera vez tarda)"
                             } else {
                                 "Preparando juego…"
                             },

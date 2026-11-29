@@ -17,6 +17,7 @@ import com.emulajuegos.app.data.ConsoleDef
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.data.Game
 import com.emulajuegos.app.data.GameSaves
+import com.emulajuegos.app.data.MameCatalog
 import com.emulajuegos.app.data.MameSupport
 import com.emulajuegos.app.data.ScreenFilter
 import com.emulajuegos.app.data.Settings
@@ -156,7 +157,7 @@ class EmulatorSession(
             ZipFile(romFile).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
         }.getOrDefault(emptyList())
         val folder = romFile.parentFile?.list()?.toList().orEmpty()
-        return MameSupport.explain(game.title, entries, folder)
+        return MameSupport.explain(game.title, game.fileName, MameCatalog.get(activity), entries, folder)
     }
 
     private fun buildVariables(): Array<Variable> {

@@ -50,11 +50,32 @@ object MameTitles {
         "ddonpach" to "DoDonPachi", "dodonpachi" to "DoDonPachi", "espgal" to "Espgaluda", "pgm" to "PGM (BIOS)",
     )
 
-    /** Título para enseñar en las listas: el de verdad si se conoce; si no, el nombre del archivo con mayúscula inicial. */
-    fun titleOf(fileName: String): String {
+    /**
+     * Título para enseñar en las listas: el de arriba si es de los conocidos; si no, el que lleva la tabla del
+     * núcleo [catalog] (sin los paréntesis finales: «Tekken 3 (World, TET2/VER.E1)» -> «Tekken 3»); y si
+     * tampoco está, el nombre del archivo con mayúscula inicial.
+     */
+    fun titleOf(fileName: String, catalog: MameCatalog? = null): String {
         val short = fileName.substringBeforeLast('.', fileName).trim()
         known[short.lowercase()]?.let { return it }
+        catalog?.description(short)?.let { description ->
+            val cleaned = stripTrailingParentheses(description)
+            if (cleaned.isNotEmpty()) return cleaned
+        }
         val clean = short.replace('_', ' ').replace('-', ' ').trim()
         return if (clean.isEmpty()) short else clean.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    private val trailingParentheses = Regex("""\s*\([^()]*\)\s*$""")
+
+    /** «Bloody Roar 2 (World)» -> «Bloody Roar 2»; si no queda nada, el texto de partida. */
+    internal fun stripTrailingParentheses(text: String): String {
+        var out = text.trim()
+        while (true) {
+            val next = out.replace(trailingParentheses, "")
+            if (next == out) break
+            out = next
+        }
+        return out.ifEmpty { text.trim() }
     }
 }
