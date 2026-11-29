@@ -44,6 +44,36 @@ class PspImageTest {
         assertEquals(PspImage.Result.OK, PspImage.check(Bytes(iso("psp_game")))) // da igual mayusculas y minusculas
     }
 
+    /** Como [iso], pero con un archivo («DATOS.BIN») que dice empezar en el sector [extent] y ocupar [size] bytes. */
+    private fun isoWithFile(extent: Int, size: Int): ByteArray {
+        val data = iso("PSP_GAME", "DATOS.BIN;1")
+        var pos = 18 * 2048
+        while (data[pos].toInt() != 0) {
+            val nameLength = data[pos + 32].toInt() and 0xFF
+            if (String(data, pos + 33, nameLength).startsWith("DATOS.BIN")) {
+                put32(data, pos + 2, extent)
+                put32(data, pos + 10, size)
+                break
+            }
+            pos += data[pos].toInt() and 0xFF
+        }
+        return data
+    }
+
+    @Test
+    fun `una imagen a la que le falta un trozo se detecta y se dice cuanto`() {
+        // el archivo acaba en 100 x 2048 + 1.000.000 = 1.204.800 y la imagen mide 40.960: faltan 1.163.840 bytes
+        val cortada = Bytes(isoWithFile(100, 1_000_000))
+        assertEquals(PspImage.Result.INCOMPLETE, PspImage.check(cortada))
+        assertEquals(1_163_840L, PspImage.missingBytes(cortada))
+        // lo que cabe entero, sea del tamano que sea, esta bien
+        assertEquals(PspImage.Result.OK, PspImage.check(Bytes(isoWithFile(10, 1000))))
+        // un sector de menos al final (el relleno que dejan muchos volcados) no cuenta
+        val justa = Bytes(isoWithFile(19, 4096)) // acaba en 43.008, 2.048 mas alla de la imagen
+        assertEquals(PspImage.Result.OK, PspImage.check(justa))
+        assertEquals(0L, PspImage.missingBytes(justa))
+    }
+
     @Test
     fun `una imagen de PS1 o PS2 no es de PSP`() {
         assertEquals(PspImage.Result.NOT_PSP, PspImage.check(Bytes(iso("SYSTEM.CNF;1", "SLUS_123.45;1"))))

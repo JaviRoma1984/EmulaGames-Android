@@ -228,6 +228,12 @@ class GameLibrary(private val context: Context) {
     class NotEnoughSpaceException(neededMb: Long) :
         CannotPlayException("No hay sitio para copiar el juego: faltan unos $neededMb MB libres en el móvil")
 
+    /** El juego está cortado (copia o descarga a medias): abrirlo haría caer el emulador entero. */
+    class IncompleteGameException(title: String, missingMb: Long) : CannotPlayException(
+        "«$title» está incompleto: le faltan unos $missingMb MB (la copia o la descarga se quedó a medias). " +
+            "Vuelve a copiarlo entero.",
+    )
+
     /** El archivo no es un juego de la consola (una imagen de PS2 entre los de PSP, un archivo estropeado...). */
     class NotAGameException(title: String, console: String, otherConsole: Boolean) : CannotPlayException(
         if (otherConsole) {
@@ -285,6 +291,10 @@ class GameLibrary(private val context: Context) {
     private fun checkImage(game: Game) {
         if (game.console.id != Consoles.PSP.id) return
         val result = withSource(game.uri, game.file) { PspImage.check(it) } ?: PspImage.Result.NOT_AN_IMAGE
+        if (result == PspImage.Result.INCOMPLETE) {
+            val missing = withSource(game.uri, game.file) { PspImage.missingBytes(it) } ?: 0L
+            throw IncompleteGameException(game.title, maxOf(1L, missing / (1024 * 1024)))
+        }
         if (result != PspImage.Result.OK) {
             throw NotAGameException(game.title, game.console.name, result == PspImage.Result.NOT_PSP)
         }

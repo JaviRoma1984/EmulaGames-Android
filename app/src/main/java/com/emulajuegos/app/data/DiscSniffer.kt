@@ -34,7 +34,7 @@ object DiscSniffer {
     private fun sniffPbp(source: PspImage.Source): Kind = when (PspImage.check(source)) {
         PspImage.Result.OK -> Kind.PSP
         PspImage.Result.NOT_PSP -> Kind.PS1 // el único motivo por el que un .pbp «no es de PSP» es que sea de PS1
-        PspImage.Result.NOT_AN_IMAGE -> Kind.UNKNOWN
+        PspImage.Result.NOT_AN_IMAGE, PspImage.Result.INCOMPLETE -> Kind.UNKNOWN // INCOMPLETE solo sale en los .iso
     }
 
     private fun sniffChd(source: PspImage.Source): Kind {

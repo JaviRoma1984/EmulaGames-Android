@@ -207,3 +207,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F28 | Pantalla principal: «Elige tu consola» (antes decía «Elige tu Game Boy») | 🟡 (instalado) |
 | F29 | Listas de juegos: «Buscando juegos…» con una ruedita mientras se lee la carpeta (antes decían «Aún no hay juegos» hasta acabar, p. ej. tras volver de una caída) | 🟡 (hecho; sin verlo en pantalla) |
 | F30 | Si el emulador se cae al abrir un juego y la app se cierra, al volver sale un aviso con el nombre del juego | 🟡 (hecho; probado solo con pruebas automáticas de lo demás, el aviso sin ver) |
+| F31 | Un ISO de PSP al que le falta un trozo (copia o descarga a medias) se rechaza con un aviso («faltan unos N MB») en vez de hacer caer el emulador; se mira dónde acaba el último archivo de la imagen, no el tamaño que dice la cabecera | 🟡 (hecho con pruebas automáticas; en tu carpeta salen incompletos Cars y Castlevania) |

@@ -3,10 +3,13 @@ package com.emulajuegos.app.data
 /** Lo mínimo de una imagen ISO 9660 para saber qué lleva en su carpeta raíz (sectores de 2048 bytes). */
 object Iso9660 {
 
-    /** Una entrada de la carpeta raíz: dónde empieza (en sectores) y cuánto ocupa. */
+    /** Una entrada de una carpeta: dónde empieza (en sectores) y cuánto ocupa. */
     class Entry(val name: String, val extent: Long, val size: Long, val isDirectory: Boolean)
 
     private const val SECTOR = 2048
+
+    /** Tope de entradas que se recorren (una imagen de PSP lleva unos miles). */
+    private const val MAX_ENTRIES = 50_000
 
     /** Lo que hay en la carpeta raíz, o null si no es una imagen ISO 9660 (o está cortada o estropeada). */
     fun rootEntries(source: PspImage.Source): List<Entry>? {
@@ -15,8 +18,11 @@ object Iso9660 {
         if (pvd[0] != 1.toByte() || String(pvd, 1, 5, Charsets.ISO_8859_1) != "CD001") return null
 
         // Registro de la carpeta raíz, dentro del descriptor (posición 156): dónde está y cuánto ocupa.
-        val extent = le32(pvd, 156 + 2)
-        val dirSize = le32(pvd, 156 + 10)
+        return entriesAt(source, le32(pvd, 156 + 2), le32(pvd, 156 + 10))
+    }
+
+    /** Las entradas de la carpeta que empieza en el sector [extent] y ocupa [dirSize] bytes; null si no se puede leer. */
+    fun entriesAt(source: PspImage.Source, extent: Long, dirSize: Long): List<Entry>? {
         if (extent <= 0 || dirSize <= 0 || dirSize > 1L shl 20) return null
         val dir = source.read(extent * SECTOR, dirSize.toInt()) ?: return null
 
@@ -38,6 +44,29 @@ object Iso9660 {
             pos += recordLength
         }
         return out
+    }
+
+    /**
+     * Dónde acaba el último archivo o carpeta de la imagen, recorriendo todas las carpetas. Si es más allá del final
+     * del archivo, a la imagen le falta un trozo (copia o descarga a medias). Null si no es una imagen legible.
+     */
+    fun dataEnd(source: PspImage.Source): Long? {
+        val root = rootEntries(source) ?: return null
+        var end = 0L
+        var visited = 0
+        val seen = HashSet<Long>()
+        val pending = ArrayDeque<Entry>()
+        root.forEach { pending.addLast(it) }
+        while (pending.isNotEmpty() && visited < MAX_ENTRIES) {
+            val entry = pending.removeLast()
+            if (entry.name == "\u0000" || entry.name == "\u0001") continue // «.» y «..»
+            visited++
+            end = maxOf(end, entry.extent * SECTOR + entry.size)
+            if (entry.isDirectory && seen.add(entry.extent)) {
+                entriesAt(source, entry.extent, entry.size)?.forEach { pending.addLast(it) }
+            }
+        }
+        return end
     }
 
     /** Los primeros [max] bytes de un archivo de la imagen (o menos, si es más corto); null si no se puede leer. */

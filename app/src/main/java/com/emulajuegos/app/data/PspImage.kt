@@ -22,6 +22,9 @@ object PspImage {
 
         /** Es una imagen de disco, pero de otra consola (PS1, PS2...). */
         NOT_PSP,
+
+        /** Es un juego de PSP, pero al archivo le falta un trozo (copia o descarga a medias): el emulador se caería. */
+        INCOMPLETE,
     }
 
     /** Lo mínimo para mirar una imagen: su tamaño y leer un trozo en cualquier punto. */
@@ -78,11 +81,21 @@ object PspImage {
             val nameLength = dir[pos + 32].toInt() and 0xFF
             if (pos + 33 + nameLength <= dir.size) {
                 val name = String(dir, pos + 33, nameLength, Charsets.ISO_8859_1).substringBefore(';').uppercase()
-                if (name == "PSP_GAME") return Result.OK
+                if (name == "PSP_GAME") return if (missingBytes(source) > 0) Result.INCOMPLETE else Result.OK
             }
             pos += recordLength
         }
         return Result.NOT_PSP
+    }
+
+    /**
+     * Cuántos bytes le faltan al archivo para tener todo lo que dice su propio índice (donde acaba el último archivo
+     * de la imagen); 0 si está entero, si solo le falta el relleno del final (un par de sectores) o si no se puede saber.
+     */
+    fun missingBytes(source: Source): Long {
+        val end = Iso9660.dataEnd(source) ?: return 0L
+        val missing = end - source.size
+        return if (missing > 2L * SECTOR) missing else 0L
     }
 
     /**
