@@ -535,9 +535,11 @@ private class PspGeometry(val side: PadSide, override val w: Float, override val
  * son los del mando de libretro: ✕ = B, ○ = A, □ = Y, △ = X, L1 = L, R1 = R.
  */
 private class PlaystationGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
-    val shoulder = Size(w * 0.62f, h * 0.075f)
-    val upperC = Offset(w * 0.50f, h * 0.055f) // L2 / R2
-    val lowerC = Offset(w * 0.50f, h * 0.145f) // L1 / R1
+    // L2/R2 y L1/R1: dos filas anchas y altas que se reparten la franja de arriba (antes 0,62 de ancho y 0,075 de alto:
+    // estrechas, y con las zonas de toque solapadas entre sí).
+    val shoulder = Size(w * 0.84f, h * 0.115f)
+    val upperC = Offset(w * 0.50f, h * 0.070f) // L2 / R2
+    val lowerC = Offset(w * 0.50f, h * 0.200f) // L1 / R1
 
     // Derecha: sin palanca debajo, los botones se agrandan hasta ocupar ~84 % del ancho de la mitad (antes ~69 %) y
     // bajan al medio de la altura libre, entre R1 y Start; el rombo se junta un poco (1,8 radios) para que quepan.
@@ -562,19 +564,23 @@ private class PlaystationGeometry(val side: PadSide, override val w: Float, over
     // Select (izquierda) / Start (derecha): su rótulo va debajo, así que la pastilla sube un poco para que quepa
     val pillC = Offset(w * 0.50f, h * 0.875f)
 
+    /** Un botón de hombro: toda su fila, algo más ancha que el dibujo; las dos filas se tocan pero no se solapan. */
+    private fun hitShoulder(p: Offset, c: Offset): Boolean =
+        abs(p.x - c.x) <= shoulder.width / 2f + h * 0.02f && abs(p.y - c.y) <= shoulder.height / 2f + h * 0.0075f
+
     override fun hit(p: Offset): Set<PadButton> {
         val out = HashSet<PadButton>(3)
         if (side == PadSide.LEFT) {
-            if (hitRect(p, upperC, shoulder)) out += PadButton.L2
-            if (hitRect(p, lowerC, shoulder)) out += PadButton.L
+            if (hitShoulder(p, upperC)) out += PadButton.L2
+            if (hitShoulder(p, lowerC)) out += PadButton.L
             if (hitPill(p, pillC, pill, 0f)) out += PadButton.SELECT
         } else {
             if ((p - triangleC).getDistance() <= btnR * 1.2f) out += PadButton.X
             if ((p - circleC).getDistance() <= btnR * 1.2f) out += PadButton.A
             if ((p - crossC).getDistance() <= btnR * 1.2f) out += PadButton.B
             if ((p - squareC).getDistance() <= btnR * 1.2f) out += PadButton.Y
-            if (hitRect(p, upperC, shoulder)) out += PadButton.R2
-            if (hitRect(p, lowerC, shoulder)) out += PadButton.R
+            if (hitShoulder(p, upperC)) out += PadButton.R2
+            if (hitShoulder(p, lowerC)) out += PadButton.R
             if (hitPill(p, pillC, pill, 0f)) out += PadButton.START
         }
         return out
