@@ -521,9 +521,9 @@ private class PspGeometry(val side: PadSide, override val w: Float, override val
 
 /**
  * Mando de PlayStation con el móvil de lado. Izquierda: L2 y L1 arriba, la cruceta y, debajo, la palanca
- * izquierda, con Select abajo. Derecha: R2 y R1 arriba, los cuatro botones en rombo (△ ○ ✕ □) y, debajo, la
- * palanca derecha, con Start abajo. Los botones son los del mando de libretro: ✕ = B, ○ = A, □ = Y, △ = X,
- * L1 = L, R1 = R.
+ * izquierda, con Select abajo. Derecha: R2 y R1 arriba, los cuatro botones en rombo (△ ○ ✕ □), grandes y en el
+ * medio (no hay palanca derecha), con Start abajo. Los botones son los del mando de libretro: ✕ = B, ○ = A,
+ * □ = Y, △ = X, L1 = L, R1 = R.
  */
 private class PlaystationGeometry(val side: PadSide, override val w: Float, override val h: Float) : SideLayout {
     val shoulder = Size(w * 0.62f, h * 0.075f)
@@ -535,18 +535,19 @@ private class PlaystationGeometry(val side: PadSide, override val w: Float, over
     val armW = dpadR * 0.66f
     val dpadC = Offset(w * 0.50f, h * 0.37f)
 
-    // Derecha
-    val btnR = min(w * 0.115f, h * 0.07f)
-    val faceC = Offset(w * 0.50f, h * 0.37f)
-    val faceD = btnR * 2.0f
+    // Derecha: sin palanca debajo, los botones se agrandan hasta ocupar ~84 % del ancho de la mitad (antes ~69 %) y
+    // bajan al medio de la altura libre, entre R1 y Start; el rombo se junta un poco (1,8 radios) para que quepan.
+    val btnR = min(w * 0.15f, h * 0.10f)
+    val faceC = Offset(w * 0.50f, h * 0.52f)
+    val faceD = btnR * 1.8f
     val triangleC = faceC + Offset(0f, -faceD)
     val circleC = faceC + Offset(faceD, 0f)
     val crossC = faceC + Offset(0f, faceD)
     val squareC = faceC + Offset(-faceD, 0f)
 
-    // Las dos palancas, una en cada mitad
+    // Solo la palanca izquierda: la mitad derecha no lleva palanca
     override val stickRadius = min(w * 0.27f, h * 0.11f)
-    override val stickCenter: Offset? = Offset(w * 0.50f, h * 0.70f)
+    override val stickCenter: Offset? = if (side == PadSide.LEFT) Offset(w * 0.50f, h * 0.70f) else null
 
     val pill = Size(min(w * 0.40f, h * 0.28f), min(w * 0.09f, h * 0.06f))
     // Select (izquierda) / Start (derecha): su rótulo va debajo, así que la pastilla sube un poco para que quepa
@@ -698,7 +699,6 @@ private fun DrawScope.drawSide(g: SideLayout, on: Set<PadButton>, stick: Offset,
             drawFaceButton(g.circleC, g.btnR, PadButton.A in on, Face.CIRCLE)
             drawFaceButton(g.crossC, g.btnR, PadButton.B in on, Face.CROSS)
             drawFaceButton(g.squareC, g.btnR, PadButton.Y in on, Face.SQUARE)
-            g.stickCenter?.let { drawStick(it, g.stickRadius, stick) }
             drawPillAt(g.pillC, g.pill, 0f, PadButton.START in on, "START", paint)
         }
         is PspGeometry -> if (g.side == PadSide.LEFT) {

@@ -136,12 +136,11 @@ class PlaystationTest {
     }
 
     @Test
-    fun `la PlayStation se juega de lado con sus dos palancas y la PlayStation 2 ya no esta`() {
+    fun `la PlayStation se juega de lado con una palanca y la PlayStation 2 ya no esta`() {
         val c = Consoles.PS1
         assertTrue(c.landscape)
-        assertTrue(c.analog && c.twoSticks && c.bigFiles)
+        assertTrue(c.analog && c.bigFiles) // una sola palanca (la izquierda): la derecha se quito
         assertTrue(c.coreLib.startsWith("lib") && c.coreLib.endsWith(".so"))
-        assertFalse(Consoles.PSP.twoSticks) // la PSP solo tiene una palanca
         assertTrue(c.resumable) // el nucleo de PS1 guarda estados pequenos
         assertNull(Consoles.byId("ps2")) // la PlayStation 2 se quito de la lista
         assertTrue(Consoles.all.none { it.coreLib.contains("armsx2") })

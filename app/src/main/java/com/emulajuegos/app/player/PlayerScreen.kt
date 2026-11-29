@@ -410,7 +410,6 @@ private fun LandscapePlayer(
                         session.setPressed(left.value + it)
                     },
                     modifier = Modifier.width(panelW).fillMaxHeight().padding(top = BarHeight),
-                    onStick = if (console.twoSticks) session::setRightStick else null,
                     arcadeSix = session.arcadeSix,
                 )
             }

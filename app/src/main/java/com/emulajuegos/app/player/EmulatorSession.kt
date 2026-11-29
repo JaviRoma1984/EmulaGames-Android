@@ -101,8 +101,6 @@ class EmulatorSession(
     private var pressed: Set<PadButton> = emptySet()
     private var stickX = 0f
     private var stickY = 0f
-    private var rightX = 0f
-    private var rightY = 0f
     private var lastSram: ByteArray?
     private var flusher: Job? = null
 
@@ -205,8 +203,6 @@ class EmulatorSession(
         pressed = emptySet() // LibretroDroid recrea su estado de entrada al reanudar
         stickX = 0f
         stickY = 0f
-        rightX = 0f
-        rightY = 0f
         updateLifecycle()
         flusher?.cancel()
         flusher = activity.lifecycleScope.launch(Dispatchers.Default) {
@@ -276,18 +272,9 @@ class EmulatorSession(
         if (buttons.isNotEmpty()) interacted = true
     }
 
-    /** Palanca analógica derecha (PlayStation): igual que [setStick]. */
-    fun setRightStick(x: Float, y: Float) {
-        if (x == rightX && y == rightY) return
-        rightX = x
-        rightY = y
-        retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y)
-        if (x != 0f || y != 0f) interacted = true
-    }
-
     /**
-     * Los núcleos de PlayStation arrancan con el mando «normal» (solo botones): para que las palancas valgan hay
-     * que pedirles el mando con palancas (DualShock o analógico) de los que ofrecen.
+     * Los núcleos de PlayStation arrancan con el mando «normal» (solo botones): para que la palanca valga hay
+     * que pedirles un mando con palancas (DualShock o analógico) de los que ofrecen.
      */
     private fun selectAnalogController() {
         runCatching {

@@ -44,7 +44,8 @@ EmulaNintendo y, desde el 29-11-2026, EmulaGames.)
    La **PlayStation** funciona sin BIOS (con una de emergencia); con la de tu consola (`scph…bin`, 512 KB,
    puesta en la carpeta de juegos) va mejor, y guarda sola el momento exacto como una Game Boy. La **PSP** no
    guarda el momento exacto (los estados pesan decenas de MB): se guarda con el menú del propio juego. Las dos
-   se juegan de lado, con L1/L2/R1/R2 y las palancas dibujadas (la PSP solo tiene una).
+   se juegan de lado, con L1/L2/R1/R2 (en la PSP, L y R) y una sola palanca, la izquierda; los botones △ ○ ✕ □ van
+   grandes a la derecha, sin palanca.
    La **PlayStation 2** se quitó el 29-11-2026 (no tienes juegos suyos): sus discos (`.iso` con «BOOT2», `.chd`
    de DVD...) solo se reconocen para no confundirlos con los de PSP o PS1, y no salen en ninguna lista.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
@@ -195,3 +196,4 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F22 | Icono de la PlayStation con la forma de la consola (caja gris baja y ancha con la tapa redonda del disco, los dos puertos de mando y las ranuras de tarjeta) | 🟡 (instalado en tu móvil; sin que yo lo haya visto en pantalla porque el móvil estaba bloqueado: dime si se parece) |
 | F23 | Quitada la consola PlayStation 2 y su núcleo ARMSX2 (la app pesa 12,5 MB menos; sus discos solo se reconocen para no confundirlos con los de PSP o PS1) | 🟡 (compila, pasan las 61 pruebas e instalada en tu móvil; sin verla en pantalla) |
 | F24 | Cambio de nombre a **EmulaGames**: icono del móvil, pantalla principal, rótulo del marco de la Game Boy, app de la tele («EmulaGames TV»), demos, README, carpeta del PC y repositorio de GitHub | 🟡 (repositorio de GitHub ya renombrado a `EmulaGames-Android` y app instalada en tu móvil con el nombre nuevo, que comprobé en el APK y no en pantalla; los cambios siguen sin subirse hasta que lo ordenes) |
+| F25 | Mando de PlayStation sin la palanca derecha y con los botones △ ○ ✕ □ más grandes (ocupan ~84 % del ancho de su mitad, antes ~69 %) y en el medio de la altura | 🟡 (instalado en tu móvil; lo estás probando tú, sin que yo lo haya visto en pantalla) |

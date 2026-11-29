@@ -45,10 +45,8 @@ data class ConsoleDef(
      * uno (se borra la copia del anterior para no llenar el movil).
      */
     val bigFiles: Boolean = false,
-    /** Tiene palancas analogicas en el mando de la pantalla (PSP y PlayStation). */
+    /** Tiene una palanca analogica (la izquierda) en el mando de la pantalla: PSP y PlayStation. */
     val analog: Boolean = false,
-    /** Con dos palancas (la izquierda y la derecha): la PlayStation; la PSP solo tiene una. */
-    val twoSticks: Boolean = false,
 ) {
     /** Se juega con el movil de lado (Game Boy Advance, PSP y MAME); Game Boy y Color, en vertical. */
     val landscape: Boolean get() = padStyle != PadStyle.GAMEBOY
@@ -153,7 +151,6 @@ object Consoles {
         tagline = "Sony · 1994 · Discos .cue .chd .pbp",
         bigFiles = true,
         analog = true,
-        twoSticks = true,
     )
 
     /**
