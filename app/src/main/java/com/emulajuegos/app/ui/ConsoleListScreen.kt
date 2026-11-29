@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.emulajuegos.app.data.ConsoleDef
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.ui.components.ConsoleGlyph
+import com.emulajuegos.app.ui.components.InvaderLogo
 import com.emulajuegos.app.ui.theme.Pal
 
 /** Estado de la carpeta de juegos elegida: lo que enseña el menú de configuración. */
@@ -170,15 +170,7 @@ private fun Header(folder: FolderState, onPickFolder: () -> Unit, onOpenFolder: 
             .height(HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(15.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF7C6CFF), Color(0xFF4B2BD6)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.SportsEsports, null, tint = Color.White, modifier = Modifier.size(28.dp))
-        }
+        InvaderLogo(46.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text("EmulaGames", fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, color = Pal.Text)

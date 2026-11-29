@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fondo">#FF0D0F17</color>
-    <!-- El degradado violeta de la cabecera de la app: de arriba a la izquierda a abajo a la derecha. -->
-    <color name="icono_fondo_a">#FF7C6CFF</color>
-    <color name="icono_fondo_b">#FF4B2BD6</color>
+    <!-- El fondo casi negro del logo del invasor de píxeles (icono del escritorio). -->
+    <color name="icono_fondo">#FF0A0A0A</color>
 </resources>
