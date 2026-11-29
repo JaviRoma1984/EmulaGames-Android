@@ -113,9 +113,13 @@ fun ConsoleListScreen(
             // Alto util: entre la barra de estado y la de navegacion.
             val usable = maxHeight - top - bottom
             // Las tarjetas ocupan ~80 % del alto que queda tras la cabecera; el resto se reparte en
-            // huecos iguales. Minimo legible: si el movil es muy bajo, la pantalla se desplaza.
+            // huecos iguales. Con muchas consolas (más de 5) las tarjetas son más bajas y llevan el número de
+            // juegos a la derecha, para que quepan todas sin hacer scroll. Minimo legible: si el movil es muy
+            // bajo, la pantalla se desplaza.
             val free = usable - HeaderHeight
-            val cardHeight: Dp = (free * 0.80f / Consoles.all.size).coerceIn(100.dp, 168.dp)
+            val compact = Consoles.all.size > 5
+            val cardHeight: Dp = (free * 0.80f / Consoles.all.size)
+                .coerceIn(if (compact) 78.dp else 100.dp, 168.dp)
 
             Column(
                 Modifier
@@ -138,6 +142,7 @@ fun ConsoleListScreen(
                             count = counts[c.id] ?: 0,
                             locked = !unlocked,
                             height = cardHeight,
+                            compact = compact,
                             onClick = { if (unlocked) onOpen(c) else onLockedTap() },
                         )
                     }
@@ -311,7 +316,7 @@ private fun SettingsMenu(
 
 /** Una consola. Bloqueada (apagada y con candado) hasta que la carpeta esté seleccionada. */
 @Composable
-private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height: Dp, onClick: () -> Unit) {
+private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height: Dp, compact: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Box(
         Modifier
@@ -331,13 +336,13 @@ private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // 72 dp fijos: con mas, el texto de «Game Boy Color» ya no cabe entero.
-            ConsoleGlyph(console, Modifier.size(72.dp), dim = locked)
-            Spacer(Modifier.width(16.dp))
+            ConsoleGlyph(console, Modifier.size(if (compact) 52.dp else 72.dp), dim = locked)
+            Spacer(Modifier.width(if (compact) 12.dp else 16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     console.name,
-                    fontSize = 20.sp,
-                    lineHeight = 25.sp,
+                    fontSize = if (compact) 17.sp else 20.sp,
+                    lineHeight = if (compact) 21.sp else 25.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (locked) Pal.TextDim else Pal.Text,
                     maxLines = 1,
@@ -345,32 +350,44 @@ private fun ConsoleCard(console: ConsoleDef, count: Int, locked: Boolean, height
                 )
                 Text(
                     console.tagline ?: "${console.maker} · ${console.year} · ${console.family.removePrefix("Incluye ")}",
-                    fontSize = 12.sp, lineHeight = 16.sp, color = Pal.TextDim,
+                    fontSize = if (compact) 11.sp else 12.sp, lineHeight = 16.sp, color = Pal.TextDim,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(8.dp))
-                if (locked) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Lock, null, tint = Pal.TextDim, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Bloqueado", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Pal.TextDim)
-                    }
-                } else {
-                    Chip(if (count == 1) "1 juego" else "$count juegos", console.colorStart)
+                if (!compact) {
+                    Spacer(Modifier.height(8.dp))
+                    ConsoleStatus(console, count, locked, compact)
                 }
+            }
+            if (compact) {
+                Spacer(Modifier.width(8.dp))
+                ConsoleStatus(console, count, locked, compact)
             }
         }
     }
 }
 
+/** Lo que dice cada tarjeta de su consola: «Bloqueado» con candado, o cuántos juegos hay. */
 @Composable
-private fun Chip(text: String, color: Color) {
+private fun ConsoleStatus(console: ConsoleDef, count: Int, locked: Boolean, compact: Boolean) {
+    if (locked) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Lock, null, tint = Pal.TextDim, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Bloqueado", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Pal.TextDim)
+        }
+    } else {
+        Chip(if (count == 1) "1 juego" else "$count juegos", console.colorStart, small = compact)
+    }
+}
+
+@Composable
+private fun Chip(text: String, color: Color, small: Boolean = false) {
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
             .background(color.copy(alpha = 0.25f))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .padding(horizontal = if (small) 9.dp else 12.dp, vertical = if (small) 4.dp else 5.dp),
     ) {
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Pal.Text)
+        Text(text, fontSize = if (small) 11.sp else 12.sp, fontWeight = FontWeight.SemiBold, color = Pal.Text, maxLines = 1)
     }
 }

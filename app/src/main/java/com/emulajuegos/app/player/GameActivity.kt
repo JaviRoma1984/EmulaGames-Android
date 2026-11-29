@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.data.GameLibrary
+import com.emulajuegos.app.data.PspAssets
 import com.emulajuegos.app.ui.theme.EmulaTheme
 import com.emulajuegos.app.ui.theme.Pal
 import kotlinx.coroutines.Dispatchers
@@ -79,10 +80,12 @@ class GameActivity : ComponentActivity() {
                     BackHandler { finish() }
                     Box(Modifier.fillMaxSize().background(Pal.Bg), contentAlignment = Alignment.Center) {
                         Text(
-                            if (gameId.startsWith("mame/")) {
-                                "Preparando juego…\nCopiando el .zip de MAME y los que necesita (la primera vez tarda)"
-                            } else {
-                                "Preparando juego…"
+                            when {
+                                gameId.startsWith("mame/") ->
+                                    "Preparando juego…\nCopiando el .zip de MAME y los que necesita (la primera vez tarda)"
+                                gameId.startsWith("psp/") || gameId.startsWith("ps1/") || gameId.startsWith("ps2/") ->
+                                    "Preparando juego…\nCopiando el juego (pesa cientos de MB: la primera vez tarda)"
+                                else -> "Preparando juego…"
                             },
                             color = Pal.TextDim, fontSize = 16.sp, textAlign = TextAlign.Center,
                         )
@@ -97,6 +100,10 @@ class GameActivity : ComponentActivity() {
             val library = GameLibrary(applicationContext)
             val prepared = try {
                 withContext(Dispatchers.IO) { library.prepare(gameId) }
+            } catch (e: GameLibrary.CannotPlayException) {
+                Toast.makeText(this@GameActivity, e.userMessage, Toast.LENGTH_LONG).show()
+                finish()
+                return@launch
             } catch (e: Exception) {
                 null
             }
@@ -111,6 +118,15 @@ class GameActivity : ComponentActivity() {
                 Toast.makeText(this@GameActivity, "Falta el núcleo de ${game.console.name} en la app", Toast.LENGTH_LONG).show()
                 finish()
                 return@launch
+            }
+            // La PSP necesita sus archivos de sistema (carpeta PPSSPP): se descomprimen la primera vez.
+            if (game.console.id == Consoles.PSP.id) {
+                val ready = withContext(Dispatchers.IO) { PspAssets.ensure(applicationContext, File(filesDir, "sistema")) }
+                if (!ready) {
+                    Toast.makeText(this@GameActivity, "No se pudieron preparar los archivos de sistema de la PSP", Toast.LENGTH_LONG).show()
+                    finish()
+                    return@launch
+                }
             }
             library.markPlayed(game)
             val s = EmulatorSession(this@GameActivity, game, romFile)

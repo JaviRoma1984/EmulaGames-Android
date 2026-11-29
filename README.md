@@ -29,7 +29,24 @@ Game Boy Color y Game Boy Advance), con un aspecto moderno y un manejo sencillo.
    Si un juego no arranca, el aviso dice exactamente qué `.zip` falta en vez de un simple «error 1» (los de
    Atomiswave y Naomi, como `mslug6.zip`, no existen en este MAME). Se juega con el móvil de lado:
    palanca a la izquierda, **MONEDA** (insertar moneda) y **START**, y seis botones numerados del 1 al 6 a
-   la derecha. Las recreativas no guardan la partida: no hay Guardar ni Cargar.
+   la derecha. Las recreativas no guardan la partida: no hay Guardar ni Cargar. Los botones 1 a 6 van en
+   **dos columnas de tres, grandes y separados** (el 1 y el 2, los que más se usan, abajo, donde descansa el
+   pulgar); casi ninguna recreativa usa los seis, así que en el menú ⋮ puedes pasar a **3 botones enormes**.
+   En la lista, los juegos a los que les falta algo salen en ámbar («Falta neogeo.zip», «No existe en este
+   MAME») y, al tocarlos, explican qué hay que poner en la carpeta.
+   **PSP, PlayStation y PlayStation 2 (Sony):** sus discos son archivos grandes: `.cue` con su `.bin`, `.chd`,
+   `.iso`, `.pbp` y `.cso`. Como `.iso`, `.chd`, `.pbp` y `.cso` los usan varias consolas, la app mira DENTRO de
+   cada archivo para saber de cuál es (la carpeta «PSP_GAME» es de PSP; «SYSTEM.CNF» con «BOOT2» es de PS2 y
+   con «BOOT», de PS1; un `.pbp` con «PSISOIMG» es un juego de PS1 «de la tienda de PSP»). Los juegos de la
+   memory stick que son carpetas con un `EBOOT.PBP` salen con el nombre de su carpeta. Al jugar, el disco se
+   copia a la caché de la app (solo uno cada vez, para no llenar el móvil; la primera vez tarda).
+   La **PlayStation** funciona sin BIOS (con una de emergencia); con la de tu consola (`scph…bin`, 512 KB,
+   puesta en la carpeta de juegos) va mejor, y guarda sola el momento exacto como una Game Boy. La
+   **PlayStation 2** no arranca sin su BIOS (`scph…bin`, unos 4 MB), que tiene que ser de tu propia consola: no
+   se incluye ni se descarga; sin ella sus juegos salen avisados («Falta la BIOS de PS2») y, aun con ella, es
+   una consola muy pesada para un móvil. La **PSP** no guarda el momento exacto (los estados pesan decenas de
+   MB): se guarda con el menú del propio juego. Las tres se juegan de lado, con L1/L2/R1/R2 y las palancas
+   dibujadas (la PSP solo tiene una).
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
    **Favoritos:** manteniendo pulsado un juego **3 segundos** se marca como favorito (una barra va
    llenando la fila mientras cuenta y vibra al llegar): pasa al principio de la lista, con una
@@ -168,4 +185,8 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F14 | Game Boy Advance en horizontal (cruceta · pantalla · botones, L y R arriba) y línea perimetral clara en cruceta, botones y pastillas | 🟡 (probado por mí en tu móvil: diseño, cruceta y A, menú ⋮) |
 | F15 | Consola nueva: MAME (arcade, núcleo MAME 2003-Plus): juegos `.zip`, moneda y 6 botones; sin Guardar/Cargar; pantalla de lado más grande; BIOS fuera de la lista y aviso de qué falta si un juego no arranca | 🟡 (en tu móvil arrancaron `pbobble` y `spang` —hay partidas autoguardadas de las 17:20—; los Metal Slug dan «error 1»: a `mslug`, `mslug2`, `mslug3`, `mslug4`, `mslug5` y `mslugx` les falta la BIOS `neogeo.zip` (y `mslug.zip` además es de un MAME más nuevo), a Bloody Roar 2 le falta `coh1002e.zip` y `mslug6` no existe en este MAME; probado por mí en tu móvil: Donkey Kong sin Guardar/Cargar, el aviso de «Metal Slug 3» y el menú de salir) |
 | F16 | Pantalla del juego más grande con el móvil de lado (GBA y MAME): marco fino sin piloto ni rótulo y la barra de arriba encima con solo salir y menú | 🟡 (probado por mí en tu móvil: Donkey Kong, Mario Kart y Super Mario Advance 2; falta tu visto bueno) |
+| F18 | Consola nueva: PSP (PPSSPP), con su palanca y los botones △ ○ ✕ □; comprueba el archivo antes de abrirlo (un `.iso` que no es de PSP cerraba la app) | 🟡 (el núcleo carga y arranca en tu móvil; sin probar con un juego de PSP de verdad: los de la carpeta «Juegos psp» eran de PS1) |
+| F19 | Consola nueva: PlayStation (PCSX ReARMed), con L1/L2/R1/R2 y las dos palancas; reconoce `.cue`+`.bin`, `.chd`, `.iso` y `.pbp` mirando dentro | 🟡 (probado por mí en tu móvil: Radikal Bikers arranca y se ve; Bloody Roar 2 también se abrió —tiene tarjeta de memoria creada a las 21:48—; sin comprobar sonido ni los botones) |
+| F20 | Consola nueva: PlayStation 2 (ARMSX2) | 🟡 (puesta en la lista y comprobada solo hasta el aviso «Falta la BIOS de PS2»: no tienes BIOS de PS2 y no la puedo conseguir; sin probar jugando) |
+| F21 | MAME: botones 1–6 en dos columnas, más grandes (o 3 enormes desde el menú) y la lista dice qué le falta a cada juego | 🟡 (en la versión instalada en tu móvil; sin que yo la haya visto todavía) |
 | F17 | Sin botones de Guardar ni Cargar en ninguna consola: la partida se guarda sola al salir y el juego continúa donde lo dejaste (la pila del cartucho sigue como en el original; «Reiniciar juego» empieza de cero) | 🟡 (probado por mí en tu móvil: Tetris 2 volvió con el cursor en VERSUS y Super Mario Advance 2 continuó en «Isla de Yoshi 2»; pantallas sin botones en Game Boy y Advance; falta tu visto bueno) |

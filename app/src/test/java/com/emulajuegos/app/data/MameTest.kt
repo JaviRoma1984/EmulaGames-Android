@@ -172,7 +172,7 @@ class MameTest {
 
     @Test
     fun `cada consola tiene su extension y la lib del nucleo`() {
-        assertEquals(setOf("gb", "gbc", "gba", "zip"), Consoles.all.flatMap { it.extensions }.toSet())
+        assertEquals(setOf("gb", "gbc", "gba", "cue", "chd", "pbp", "iso", "cso", "zip"), Consoles.all.flatMap { it.extensions }.toSet())
         assertTrue(Consoles.MAME.coreLib.startsWith("lib") && Consoles.MAME.coreLib.endsWith(".so"))
     }
 }

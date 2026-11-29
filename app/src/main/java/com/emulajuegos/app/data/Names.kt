@@ -5,6 +5,18 @@ package com.emulajuegos.app.data
  */
 object Names {
 
+    /**
+     * Nombre con el que se conoce un juego dentro de la app. Los juegos de PSP que vienen como carpetas de la
+     * memory stick se llaman todos «EBOOT.PBP»: ahí manda el nombre de su carpeta («Daxter/EBOOT.PBP» -> «Daxter.pbp»).
+     */
+    fun gameFileName(fileName: String, parentFolder: String?): String =
+        if (fileName.equals("EBOOT.PBP", ignoreCase = true) && !parentFolder.isNullOrBlank()) {
+            parentFolder.trim() + ".pbp"
+        } else {
+            fileName
+        }
+
+
     // Etiquetas entre parentesis o corchetes: "(USA, Europe)", "[!]", "(Rev 1)"...
     private val tags = Regex("\\s*[(\\[][^)\\]]*[)\\]]")
     private val manySpaces = Regex("\\s+")

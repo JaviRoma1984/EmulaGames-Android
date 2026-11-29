@@ -34,6 +34,9 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +82,9 @@ private const val HOLD_MS = 3000L
 
 private val StarColor = Color(0xFFFFC857)
 
+// Ámbar de los juegos que no se pueden abrir todavía (les falta una BIOS...).
+private val BlockedColor = Color(0xFFFFB74D)
+
 /**
  * Lista de juegos de una consola. Los juegos salen solos de la carpeta que se eligió en la pantalla
  * principal (la app los reconoce por la extensión del archivo); aquí no hay que añadir nada.
@@ -98,6 +104,9 @@ fun GameListScreen(
     onDelete: (Game) -> Unit,
 ) {
     var toDelete by remember { mutableStateOf<Game?>(null) }
+    // Juego que no se puede abrir (le falta una BIOS...): al tocarlo se explica por qué en vez de intentar abrirlo.
+    var blocked by remember { mutableStateOf<Game?>(null) }
+    val open: (Game) -> Unit = { g -> if (g.blockedBy != null) blocked = g else onPlay(g) }
     val listState = rememberLazyListState()
     // Juego que acaba de marcarse/desmarcarse: cuando llega la lista reordenada se desplaza hasta el
     // para que el usuario lo vea en su nuevo sitio (si no, la lista se queda anclada al que estaba arriba).
@@ -148,7 +157,7 @@ fun GameListScreen(
                         items(favorites, key = { it.id }) { g ->
                             GameRow(
                                 g,
-                                onPlay = { onPlay(g) },
+                                onPlay = { open(g) },
                                 onToggleFavorite = { pendingScroll = g.id; onToggleFavorite(g) },
                                 onDelete = if (g.isLinked) null else ({ toDelete = g }),
                             )
@@ -159,7 +168,7 @@ fun GameListScreen(
                         // Los juegos de la carpeta elegida se gestionan en esa carpeta: aqui no se borran.
                         GameRow(
                             g,
-                            onPlay = { onPlay(g) },
+                            onPlay = { open(g) },
                             onToggleFavorite = { pendingScroll = g.id; onToggleFavorite(g) },
                             onDelete = if (g.isLinked) null else ({ toDelete = g }),
                         )
@@ -175,6 +184,21 @@ fun GameListScreen(
                 }
             }
         }
+    }
+
+    blocked?.let { g ->
+        AlertDialog(
+            onDismissRequest = { blocked = null },
+            containerColor = Pal.SurfaceHigh,
+            title = { Text("«${g.title}» no se puede jugar todavía") },
+            text = {
+                Text(
+                    g.blockedBy?.message.orEmpty(),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = { TextButton(onClick = { blocked = null }) { Text("Entendido") } },
+        )
     }
 
     toDelete?.let { g ->
@@ -350,11 +374,21 @@ private fun GameRow(
                 )
             }
             val played = game.lastPlayed?.let { "Jugado el ${dateFormat.format(Date(it))}" } ?: "Sin jugar aún"
-            Text(
-                (if (game.isDemo) "DEMO · " else "") + "${formatSize(game.sizeBytes)} · $played",
-                fontSize = 12.sp, lineHeight = 16.sp, color = Pal.TextDim,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+            val blockedBy = game.blockedBy
+            if (blockedBy != null) {
+                // En ámbar y sin la fecha: lo importante es qué le falta, y se ve sin tener que abrirlo.
+                Text(
+                    "${formatSize(game.sizeBytes)} · ${blockedBy.short}",
+                    fontSize = 12.sp, lineHeight = 16.sp, color = BlockedColor, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(
+                    (if (game.isDemo) "DEMO · " else "") + "${formatSize(game.sizeBytes)} · $played",
+                    fontSize = 12.sp, lineHeight = 16.sp, color = Pal.TextDim,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (onDelete != null) {
             IconButton(onClick = onDelete) {
@@ -365,11 +399,21 @@ private fun GameRow(
             Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(game.console.colorStart, game.console.colorEnd)))
+                .background(
+                    if (game.blockedBy != null) {
+                        Brush.linearGradient(listOf(Pal.SurfaceHigh, Pal.SurfaceHigh))
+                    } else {
+                        Brush.linearGradient(listOf(game.console.colorStart, game.console.colorEnd))
+                    },
+                )
                 .clickable(onClick = onPlay),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.PlayArrow, "Jugar", tint = Color.White, modifier = Modifier.size(26.dp))
+            if (game.blockedBy != null) {
+                Icon(Icons.Rounded.Warning, "No se puede jugar todavía", tint = BlockedColor, modifier = Modifier.size(24.dp))
+            } else {
+                Icon(Icons.Rounded.PlayArrow, "Jugar", tint = Color.White, modifier = Modifier.size(26.dp))
+            }
         }
     }
 }

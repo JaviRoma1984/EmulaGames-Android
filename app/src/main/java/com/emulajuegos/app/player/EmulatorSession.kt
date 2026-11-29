@@ -78,6 +78,9 @@ class EmulatorSession(
         private set
     var muted by mutableStateOf(settings.muted)
         private set
+    /** Recreativas: se ven los 6 botones (true) o solo 3 grandes (false). */
+    var arcadeSix by mutableStateOf(settings.arcadeSix)
+        private set
     var fast by mutableStateOf(false)
         private set
     var palette by mutableStateOf(settings.palette(console))
@@ -96,6 +99,10 @@ class EmulatorSession(
     /** Mientras se recupera la partida el juego se queda en pausa (sin enseñar «PAUSA»). */
     private var resuming = false
     private var pressed: Set<PadButton> = emptySet()
+    private var stickX = 0f
+    private var stickY = 0f
+    private var rightX = 0f
+    private var rightY = 0f
     private var lastSram: ByteArray?
     private var flusher: Job? = null
 
@@ -172,7 +179,10 @@ class EmulatorSession(
     private fun collectEvents() {
         activity.lifecycleScope.launch {
             retroView.getGLRetroEvents().collect { event ->
-                if (!ready) ready = true // la superficie se crea cuando el juego ya esta cargado
+                if (!ready) {
+                    ready = true // la superficie se crea cuando el juego ya esta cargado
+                    if (console.analog) selectAnalogController()
+                }
                 if (!started && !resuming && event is GLRetroView.GLRetroEvents.FrameRendered) {
                     if (pendingResume) {
                         pendingResume = false
@@ -193,6 +203,10 @@ class EmulatorSession(
     fun onActivityResume() {
         activityResumed = true
         pressed = emptySet() // LibretroDroid recrea su estado de entrada al reanudar
+        stickX = 0f
+        stickY = 0f
+        rightX = 0f
+        rightY = 0f
         updateLifecycle()
         flusher?.cancel()
         flusher = activity.lifecycleScope.launch(Dispatchers.Default) {
@@ -262,6 +276,38 @@ class EmulatorSession(
         if (buttons.isNotEmpty()) interacted = true
     }
 
+    /** Palanca analógica derecha (PlayStation y PlayStation 2): igual que [setStick]. */
+    fun setRightStick(x: Float, y: Float) {
+        if (x == rightX && y == rightY) return
+        rightX = x
+        rightY = y
+        retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, x, y)
+        if (x != 0f || y != 0f) interacted = true
+    }
+
+    /**
+     * Los núcleos de PlayStation arrancan con el mando «normal» (solo botones): para que las palancas valgan hay
+     * que pedirles el mando con palancas (DualShock o analógico) de los que ofrecen.
+     */
+    private fun selectAnalogController() {
+        runCatching {
+            val options = retroView.getControllers().getOrNull(0) ?: return
+            val pick = options.firstOrNull { it.description?.contains("dualshock", ignoreCase = true) == true }
+                ?: options.firstOrNull { it.description?.contains("analog", ignoreCase = true) == true }
+                ?: return
+            retroView.setControllerType(0, pick.id)
+        }
+    }
+
+    /** Palanca analógica izquierda (PSP, PlayStation y PlayStation 2): [x] e [y] de -1 a 1, con Y positivo hacia abajo; (0, 0) = suelta. */
+    fun setStick(x: Float, y: Float) {
+        if (x == stickX && y == stickY) return
+        stickX = x
+        stickY = y
+        retroView.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, x, y)
+        if (x != 0f || y != 0f) interacted = true
+    }
+
     // ---------------------------------------------------------------- guardado
 
     /**
@@ -318,6 +364,11 @@ class EmulatorSession(
         muted = value
         settings.muted = value
         retroView.audioEnabled = !value
+    }
+
+    fun applyArcadeSix(value: Boolean) {
+        arcadeSix = value
+        settings.arcadeSix = value
     }
 
     fun applyFast(value: Boolean) {

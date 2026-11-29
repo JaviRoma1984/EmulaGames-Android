@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -150,6 +151,14 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
             onClick = { menuOpen = false; showTv = true },
             colors = menuColors(),
         )
+        if (console.arcade) {
+            DropdownMenuItem(
+                text = { Text(if (session.arcadeSix) "Solo 3 botones (más grandes)" else "Usar los 6 botones") },
+                leadingIcon = { Icon(Icons.Rounded.SportsEsports, null) },
+                onClick = { menuOpen = false; session.applyArcadeSix(!session.arcadeSix) },
+                colors = menuColors(),
+            )
+        }
         DropdownMenuItem(
             text = { Text(if (session.muted) "Activar sonido" else "Silenciar") },
             leadingIcon = {
@@ -237,11 +246,13 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
             title = { Text("¿Salir de la partida?") },
             text = {
                 Text(
-                    if (console.resumable) {
-                        "La partida se guarda sola: al volver a abrir el juego continuarás justo donde lo dejas. " +
-                            "Lo que guardes con el menú del propio juego se conserva aparte, como en el cartucho."
-                    } else {
-                        "Las recreativas no guardan la partida: se perderá lo que lleves."
+                    when {
+                        console.resumable ->
+                            "La partida se guarda sola: al volver a abrir el juego continuarás justo donde lo dejas. " +
+                                "Lo que guardes con el menú del propio juego se conserva aparte, como en el cartucho."
+                        console.arcade -> "Las recreativas no guardan la partida: se perderá lo que lleves."
+                        else -> "Esta consola no guarda sola el momento exacto: se perderá lo que no hayas guardado " +
+                            "con el menú del propio juego."
                     },
                 )
             },
@@ -269,7 +280,7 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
             title = { Text("¿Reiniciar el juego?") },
             text = {
                 Text(
-                    if (console.resumable) {
+                    if (console.resumable || !console.arcade) {
                         "Volverás a la pantalla de inicio del juego. Lo que hayas guardado con el menú del " +
                             "propio juego se conserva."
                     } else {
@@ -385,6 +396,8 @@ private fun LandscapePlayer(
                         session.setPressed(it + right.value)
                     },
                     modifier = Modifier.width(panelW).fillMaxHeight().padding(top = BarHeight),
+                    onStick = if (console.analog) session::setStick else null,
+                    arcadeSix = session.arcadeSix,
                 )
                 Box(Modifier.width(frameW).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     ScreenFrame(session, Modifier.fillMaxWidth(), slim = true)
@@ -397,6 +410,8 @@ private fun LandscapePlayer(
                         session.setPressed(left.value + it)
                     },
                     modifier = Modifier.width(panelW).fillMaxHeight().padding(top = BarHeight),
+                    onStick = if (console.twoSticks) session::setRightStick else null,
+                    arcadeSix = session.arcadeSix,
                 )
             }
         }

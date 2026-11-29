@@ -11,6 +11,9 @@ dentro del APK, en `app/src/main/jniLibs/arm64-v8a/`, y **tienen que llamarse `l
 |---|---|---|
 | `libmgba_libretro_android.so` | Game Boy, Game Boy Color y Game Boy Advance | MPL-2.0 |
 | `libmame2003_plus_libretro_android.so` | MAME (recreativas, juegos `.zip`) | licencia de MAME (no comercial) |
+| `libppsspp_libretro_android.so` | PSP (PPSSPP) | GPL-2.0 o posterior |
+| `libpcsx_rearmed_libretro_android.so` | PlayStation (PCSX ReARMed) | GPL-2.0 |
+| `libarmsx2_libretro_android.so` | PlayStation 2 (ARMSX2, de la familia de PCSX2) | GPL-3.0 |
 
 - **Origen:** servidor oficial de compilaciones de libretro,
   `https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/mgba_libretro_android.so.zip`
@@ -39,6 +42,28 @@ dentro del APK, en `app/src/main/jniLibs/arm64-v8a/`, y **tienen que llamarse `l
   (lee las estructuras `GameDriver` del `.so`). La app la usa para saber qué `.zip` necesita cada juego
   (su padre, la BIOS de su placa), esconder las BIOS de la lista y decir qué falta si un juego no arranca.
   **Hay que volver a generarla si se cambia el núcleo.**
+
+### PSP, PlayStation y PlayStation 2 (descargados el 29-11-2026)
+
+Todos del servidor oficial de libretro, `https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/<nombre>_libretro_android.so.zip`
+(librerías ELF de 64 bits para aarch64 que exportan la interfaz libretro, comprobado):
+
+| Núcleo | Zip (bytes · SHA-256) | Librería extraída (bytes · SHA-256) |
+|---|---|---|
+| `ppsspp` | 8.338.026 · `6e86b9eb92ee885824e95467f6d3ff55a1313707f3eebb2d6d192afd70a4f072` | 20.797.864 · `cbdfbc84065ca0736eb43e6aa0e91a9ade2cad4e6c5f3162bf89b39279e2ec98` |
+| `pcsx_rearmed` | 534.385 · `3ff0612085c4a42721c46fb58c1330e0f5d2a5148441105b4b7d93360f436531` | 1.589.168 · `363b9976ce3e87fa60db7050fa6ff598e14c92917cc3cfbeb3864f35a0c34eef` |
+| `armsx2` | 11.469.867 · `f7358c0152e7c857e968cdbbe805f644133aa8eac3510290aad9238f52dfa3d6` | 31.516.872 · `36d91373766b7d56082b661473b99a6dbe9ecd0d30c374a08cf3657160b54110` |
+
+- **Archivos de sistema de la PSP:** `https://buildbot.libretro.com/assets/system/PPSSPP.zip` (9.981.528 bytes, SHA-256
+  `be5acc1b9042ba2c093a8c90b9802f50c3ec3d90f0885258caab4118bc8f6005`), en `app/src/main/assets/psp/PPSSPP.zip`: la app lo
+  descomprime en `files/sistema/PPSSPP` la primera vez que se abre un juego de PSP (sin esa carpeta PPSSPP no arranca).
+- **Código fuente:** <https://github.com/hrydgard/ppsspp>, <https://github.com/libretro/pcsx_rearmed> y el proyecto ARMSX2
+  (fork de <https://github.com/PCSX2/pcsx2>).
+- **No traen juegos ni BIOS.** La BIOS de PlayStation (512 KB) mejora la compatibilidad; la de PlayStation 2 (unos 4 MB) es
+  imprescindible. Son el firmware de Sony: tienen que salir de la consola del propio usuario; la app las copia sola desde la
+  carpeta de juegos a donde las busca cada núcleo.
+- **Opciones que fija la app:** PSP `ppsspp_backend=opengl` y PS2 `armsx2_renderer=OpenGL` (LibretroDroid solo pinta con
+  OpenGL ES, no con Vulkan).
 
 ## Cómo actualizarlo
 

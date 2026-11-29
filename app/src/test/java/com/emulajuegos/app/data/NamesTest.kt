@@ -45,8 +45,9 @@ class NamesTest {
         assertEquals("gbc", Consoles.byExtension("GBC")?.id)
         assertEquals("gba", Consoles.byExtension("gba")?.id)
         assertNull(Consoles.byExtension("nes"))
-        val all = Consoles.all.flatMap { it.extensions }
-        assertEquals(all.size, all.toSet().size)
+        // Solo las imagenes de disco se comparten entre consolas (PSP, PlayStation, PlayStation 2): ahi se mira dentro
+        val shared = Consoles.all.flatMap { it.extensions }.groupBy { it }.filterValues { it.size > 1 }.keys
+        assertEquals(setOf("iso", "chd", "pbp", "cso"), shared)
     }
 
     @Test

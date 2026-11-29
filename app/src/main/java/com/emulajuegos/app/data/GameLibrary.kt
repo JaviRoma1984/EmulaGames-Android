@@ -3,6 +3,7 @@ package com.emulajuegos.app.data
 import android.content.Context
 import android.net.Uri
 import java.io.File
+import java.io.FileInputStream
 import java.io.InputStream
 import kotlin.math.abs
 
@@ -25,9 +26,14 @@ data class Game(
     val modified: Long,
     /** Archivo que no se juega pero hace falta junto a otros (la BIOS neogeo.zip de MAME...): no sale en las listas. */
     val isSupportFile: Boolean = false,
+    /** Si el juego no se puede jugar todavía (le falta una BIOS...), por qué; la lista lo enseña en vez de abrirlo. */
+    val blockedBy: GameBlock? = null,
 ) {
     val isLinked: Boolean get() = uri != null
 }
+
+/** Por qué un juego no se puede abrir ahora mismo: [short] sale en su fila y [message] en el aviso al tocarlo. */
+class GameBlock(val short: String, val message: String)
 
 /**
  * Orden de las listas: primero los favoritos y despues el resto; dentro de cada grupo, por orden
@@ -77,6 +83,10 @@ class GameLibrary(private val context: Context) {
     @Volatile
     var last: LibrarySnapshot = LibrarySnapshot.Empty
         private set
+
+    /** Todos los archivos de la carpeta elegida en la última lectura (también los .bin de un .cue y las BIOS). */
+    @Volatile
+    private var lastFiles: List<LinkedRom> = emptyList()
 
     /** Ids de los juegos favoritos, leidos al empezar cada lectura de la biblioteca. */
     @Volatile
@@ -163,9 +173,10 @@ class GameLibrary(private val context: Context) {
         if (folder.isLinked) {
             val result = folder.scan()
             readable = result.readable
+            lastFiles = result.files
             unknown = result.others.sortedBy { it.lowercase() }
             for (rom in result.roms) {
-                val c = Consoles.byExtension(Names.extensionOf(rom.name)) ?: continue
+                val c = consoleOf(rom) ?: continue
                 val g = linkedGame(c, rom)
                 byId[g.id] = g
                 if (!g.isSupportFile) found++
@@ -173,7 +184,7 @@ class GameLibrary(private val context: Context) {
         }
 
         val snapshot = LibrarySnapshot(
-            games = orderGames(disambiguateMameTitles(byId.values.toList())),
+            games = orderGames(withBlocks(disambiguateMameTitles(byId.values.toList()))),
             unknownFiles = unknown,
             foundInFolder = found,
             folderReadable = readable,
@@ -193,9 +204,152 @@ class GameLibrary(private val context: Context) {
         return game to materialize(game)
     }
 
+    /**
+     * Lo que impide abrir un juego (falta una BIOS, no es un juego válido, no hay sitio...): [userMessage] es lo que
+     * se le enseña al usuario.
+     */
+    open class CannotPlayException(val userMessage: String) : Exception(userMessage)
+
+    /** No hay sitio en el móvil para copiar el juego a la caché de la app. */
+    class NotEnoughSpaceException(neededMb: Long) :
+        CannotPlayException("No hay sitio para copiar el juego: faltan unos $neededMb MB libres en el móvil")
+
+    /** El archivo no es un juego de la consola (una imagen de PS2 entre los de PSP, un archivo estropeado...). */
+    class NotAGameException(title: String, console: String, otherConsole: Boolean) : CannotPlayException(
+        if (otherConsole) {
+            "«$title» no es un juego de $console: parece de otra consola (PS1, PS2...)"
+        } else {
+            "«$title» no es una imagen de juego válida: puede estar estropeada o incompleta"
+        },
+    )
+
+    private val ps2BiosMessage = "La PlayStation 2 no arranca sin una BIOS de PS2: un archivo de unos 4 MB (se llama " +
+        "scph…bin) sacado de tu propia consola. Ponlo en tu carpeta de juegos y vuelve a abrir el juego. No puedo " +
+        "incluirlo ni bajarlo: tiene derechos de Sony."
+
+    // ---------------------------------------------------------------- mirar dentro de los archivos (sin copiarlos)
+
+    /** Abre [uri] (o [file]) para mirar dentro sin copiarlo, y lo cierra al acabar; null si no se puede leer. */
+    private fun <T> withSource(uri: Uri?, file: File?, block: (PspImage.Source) -> T): T? = try {
+        when {
+            uri != null -> context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                FileInputStream(pfd.fileDescriptor).use { block(PspImage.ChannelSource(it.channel)) }
+            }
+            file != null -> FileInputStream(file).use { block(PspImage.ChannelSource(it.channel)) }
+            else -> null
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Memoria de lo que ya se miró dentro de cada imagen de disco: cada una se lee una sola vez. */
+    private val kinds = context.getSharedPreferences("tipos_de_disco", Context.MODE_PRIVATE)
+
+    /**
+     * La consola de un archivo de la carpeta: por su extensión si solo puede ser de una; si no (.iso, .chd, .pbp,
+     * .cso), mirando dentro. Null si no se reconoce o no se puede leer ahora.
+     */
+    private fun consoleOf(rom: LinkedRom): ConsoleDef? {
+        val ext = Names.extensionOf(rom.name)
+        val candidates = Consoles.candidates(ext)
+        if (candidates.size <= 1) return candidates.firstOrNull()
+        val key = "${rom.uri}|${rom.size}|${rom.modified}"
+        kinds.getString(key, null)?.let { id -> return candidates.firstOrNull { it.id == id } }
+        val kind = withSource(rom.uri, null) { DiscSniffer.sniff(ext, it) } ?: return null // no se pudo leer: ya se probará
+        val id = when (kind) {
+            DiscSniffer.Kind.PSP -> Consoles.PSP.id
+            DiscSniffer.Kind.PS1 -> Consoles.PS1.id
+            DiscSniffer.Kind.PS2 -> Consoles.PS2.id
+            DiscSniffer.Kind.UNKNOWN -> "?"
+        }
+        kinds.edit().putString(key, id).apply()
+        return candidates.firstOrNull { it.id == id }
+    }
+
+    /**
+     * El núcleo de la PSP no da error con un archivo que no es de PSP: se cae la app. Por eso se mira antes de
+     * copiarlo (la imagen original, sin copiar) y se avisa.
+     */
+    private fun checkImage(game: Game) {
+        if (game.console.id != Consoles.PSP.id) return
+        val result = withSource(game.uri, game.file) { PspImage.check(it) } ?: PspImage.Result.NOT_AN_IMAGE
+        if (result != PspImage.Result.OK) {
+            throw NotAGameException(game.title, game.console.name, result == PspImage.Result.NOT_PSP)
+        }
+    }
+
+    // ---------------------------------------------------------------- BIOS de PlayStation
+
+    private val systemDir: File get() = File(context.filesDir, "sistema")
+
+    /** ¿Hay una BIOS de este tipo en la carpeta elegida o ya copiada a la carpeta de sistema del emulador? */
+    private fun hasBios(kind: BiosFiles.Kind): Boolean {
+        if (lastFiles.any { BiosFiles.kindOf(it.name, it.size) == kind }) return true
+        val dir = if (kind == BiosFiles.Kind.PS2) File(systemDir, "pcsx2/bios") else systemDir
+        return dir.listFiles()?.any { it.isFile && BiosFiles.kindOf(it.name, it.length()) == kind } == true
+    }
+
+    /**
+     * Copia las BIOS de la carpeta elegida a donde las busca el núcleo (PlayStation: carpeta de sistema;
+     * PlayStation 2: sistema/pcsx2/bios). La PS1 funciona sin ellas; la PS2 no arranca.
+     */
+    private fun installBios(console: ConsoleDef) {
+        for (f in lastFiles) {
+            val kind = BiosFiles.kindOf(f.name, f.size) ?: continue
+            val target = when {
+                console.id == Consoles.PS1.id && kind == BiosFiles.Kind.PS1 -> File(systemDir, f.name.lowercase())
+                console.id == Consoles.PS2.id && kind != BiosFiles.Kind.PS1 ->
+                    File(systemDir, "pcsx2/bios/${f.name.lowercase()}")
+                else -> continue
+            }
+            if (target.isFile && target.length() == f.size) continue
+            try {
+                context.contentResolver.openInputStream(f.uri)?.use { writeAtomically(target, it) }
+            } catch (e: Exception) {
+                // si una no se puede copiar, el juego quizá funcione igualmente con otra
+            }
+        }
+        if (console.needsBios && !hasBios(BiosFiles.Kind.PS2)) throw CannotPlayException(ps2BiosMessage)
+    }
+
+    /**
+     * Marca los juegos que no se pueden abrir todavía, para decirlo en la lista en vez de fallar al abrirlos: a los
+     * de MAME les faltan .zip (su BIOS o su padre) o no existen en este MAME; a los de PS2, la BIOS.
+     */
+    private fun withBlocks(games: List<Game>): List<Game> {
+        val catalog = mame
+        val mameZips = games.filter { it.console.id == Consoles.MAME.id }.map { it.fileName.lowercase() }.toSet()
+        val ps2Bios = hasBios(BiosFiles.Kind.PS2)
+        return games.map { g ->
+            if (g.isSupportFile) return@map g
+            val block = when (g.console.id) {
+                Consoles.MAME.id -> catalog?.let { mameBlock(g, it, mameZips) }
+                Consoles.PS2.id -> if (ps2Bios) null else GameBlock("Falta la BIOS de PS2", ps2BiosMessage)
+                else -> null
+            }
+            if (block != null) g.copy(blockedBy = block) else g
+        }
+    }
+
+    private fun mameBlock(game: Game, catalog: MameCatalog, present: Set<String>): GameBlock? {
+        val set = MameSupport.setName(game.fileName)
+        val message = { MameSupport.explain(game.title, game.fileName, catalog, emptyList(), present) }
+        if (!catalog.knows(set)) return GameBlock("No existe en este MAME", message())
+        val missing = catalog.chain(set).drop(1).filter { "$it.zip" !in present }
+        return if (missing.isEmpty()) null else GameBlock("Falta ${missing.joinToString(", ") { "$it.zip" }}", message())
+    }
+
+    // ---------------------------------------------------------------- copia a la caché
+
     private fun materialize(game: Game): File {
+        game.blockedBy?.let { throw CannotPlayException(it.message) }
+        checkImage(game)
+        if (game.console.id == Consoles.PS1.id || game.console.id == Consoles.PS2.id) installBios(game.console)
         game.file?.let { return it }
+        val companions = companionsOf(game)
+        if (game.console.bigFiles) makeRoomFor(game, companions)
         val main = cacheCopy(game)
+        for (c in companions) copyToCache(game.console, c.uri, c.name, c.size, c.modified)
         if (game.console.id == Consoles.MAME.id) {
             // Un juego de MAME puede necesitar la BIOS (neogeo.zip...) o el «padre» del que es clon: son otros
             // .zip de la misma carpeta y el nucleo los busca junto al juego. Con la tabla del nucleo se copian
@@ -215,22 +369,73 @@ class GameLibrary(private val context: Context) {
         return main
     }
 
-    /** Copia un juego de la carpeta elegida a la cache de la app (una sola vez) y devuelve la copia. */
-    private fun cacheCopy(game: Game): File {
-        val source = game.uri ?: error("juego sin origen")
+    /**
+     * Los archivos que lleva un .cue (sus .bin): el núcleo los busca junto a él, así que hay que copiarlos también
+     * a la caché. Si falta alguno se avisa en vez de dejar que el núcleo falle.
+     */
+    private fun companionsOf(game: Game): List<LinkedRom> {
+        if (game.console.id != Consoles.PS1.id || Names.extensionOf(game.fileName) != "cue") return emptyList()
+        val uri = game.uri ?: return emptyList()
+        val parent = lastFiles.firstOrNull { it.uri == uri }?.parentId ?: return emptyList()
+        val text = try {
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val bytes = stream.readBytes()
+                String(bytes, 0, minOf(bytes.size, 262144), Charsets.ISO_8859_1)
+            }
+        } catch (e: Exception) {
+            null
+        } ?: return emptyList()
+        val siblings = lastFiles.filter { it.parentId == parent }
+        val found = ArrayList<LinkedRom>()
+        val missing = ArrayList<String>()
+        for (wanted in CueSheet.files(text)) {
+            val file = siblings.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
+            if (file != null) found += file else missing += wanted
+        }
+        if (missing.isNotEmpty()) {
+            throw CannotPlayException(
+                "Faltan archivos de «${game.title}» junto a su .cue: ${missing.joinToString(", ")}. " +
+                    "Tienen que estar en la misma carpeta.",
+            )
+        }
+        return found
+    }
+
+    /**
+     * Los juegos grandes (PSP, PlayStation, PlayStation 2) pesan cientos de MB: en la cache solo se guarda el que se
+     * va a jugar (se borra la copia del anterior) y, si aun asi no cabe, se avisa en vez de dejar el movil sin espacio.
+     */
+    private fun makeRoomFor(game: Game, companions: List<LinkedRom>) {
         val dir = storage.romCacheDir(game.console).apply { mkdirs() }
-        val target = File(dir, Names.safeFileName(game.fileName))
+        val keep = (listOf(game.fileName) + companions.map { it.name }).map { Names.safeFileName(it) }.toSet()
+        dir.listFiles()?.forEach { if (it.name !in keep) it.delete() }
+        val needed = game.sizeBytes + companions.sumOf { it.size }
+        val alreadyThere = File(dir, Names.safeFileName(game.fileName)).let { it.isFile && it.length() == game.sizeBytes }
+        val margin = 300L * 1024 * 1024
+        if (!alreadyThere && dir.usableSpace < needed + margin) {
+            throw NotEnoughSpaceException((needed + margin - dir.usableSpace) / (1024 * 1024) + 1)
+        }
+    }
+
+    /** Copia un archivo de la carpeta elegida a la cache de la app (una sola vez) y devuelve la copia. */
+    private fun copyToCache(console: ConsoleDef, source: Uri, fileName: String, size: Long, modified: Long): File {
+        val dir = storage.romCacheDir(console).apply { mkdirs() }
+        val target = File(dir, Names.safeFileName(fileName))
         val upToDate = target.isFile &&
-            game.sizeBytes > 0 && target.length() == game.sizeBytes &&
-            (game.modified <= 0 || abs(target.lastModified() - game.modified) < 2000)
+            size > 0 && target.length() == size &&
+            (modified <= 0 || abs(target.lastModified() - modified) < 2000)
         if (!upToDate) {
             val input = context.contentResolver.openInputStream(source)
-                ?: error("no se pudo abrir ${game.fileName}")
+                ?: error("no se pudo abrir $fileName")
             input.use { writeAtomically(target, it) }
-            if (game.modified > 0) target.setLastModified(game.modified)
+            if (modified > 0) target.setLastModified(modified)
         }
         return target
     }
+
+    /** Copia un juego de la carpeta elegida a la cache de la app (una sola vez) y devuelve la copia. */
+    private fun cacheCopy(game: Game): File =
+        copyToCache(game.console, game.uri ?: error("juego sin origen"), game.fileName, game.sizeBytes, game.modified)
 
     fun markPlayed(game: Game) {
         prefs.edit().putLong(playedKey(game.id), System.currentTimeMillis()).apply()

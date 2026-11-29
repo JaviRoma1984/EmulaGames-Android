@@ -5,15 +5,18 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 
-/** Un juego encontrado dentro de la carpeta elegida. */
-class LinkedRom(val uri: Uri, val name: String, val size: Long, val modified: Long)
+/** Un archivo encontrado dentro de la carpeta elegida ([parentId] es la carpeta en la que está). */
+class LinkedRom(val uri: Uri, val name: String, val size: Long, val modified: Long, val parentId: String = "")
 
 class ScanResult(
+    /** Los archivos que son juegos por su extensión (.gb, .gba, .iso, .zip...). */
     val roms: List<LinkedRom>,
-    /** Archivos de la carpeta que no son de Game Boy / Color / Advance (se ignoran). */
+    /** Archivos de la carpeta que no son de ninguna consola (se ignoran). */
     val others: List<String>,
     /** false si no se pudo leer la carpeta (permiso perdido, tarjeta de memoria quitada...). */
     val readable: Boolean,
+    /** Todos los archivos, también los de apoyo (los .bin de un .cue, las BIOS...), con su carpeta. */
+    val files: List<LinkedRom> = emptyList(),
 )
 
 /**
@@ -67,9 +70,10 @@ class LinkedFolder(private val context: Context) {
         val known = Consoles.all.flatMap { it.extensions }.toSet()
         val roms = mutableListOf<LinkedRom>()
         val others = mutableListOf<String>()
+        val files = mutableListOf<LinkedRom>()
         var readable = true
 
-        fun walk(parentDocId: String, depth: Int) {
+        fun walk(parentDocId: String, depth: Int, parentName: String?) {
             val cursor = try {
                 context.contentResolver.query(
                     children(tree, parentDocId),
@@ -95,16 +99,22 @@ class LinkedFolder(private val context: Context) {
                     val name = c.getString(1) ?: continue
                     val mime = c.getString(2)
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        if (depth < 4) walk(docId, depth + 1)
-                    } else if (Names.extensionOf(name) in known) {
-                        roms += LinkedRom(
+                        if (depth < 4) walk(docId, depth + 1, name)
+                    } else {
+                        val size = if (c.isNull(3)) 0L else c.getLong(3)
+                        val file = LinkedRom(
                             uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId),
                             name = name,
-                            size = if (c.isNull(3)) 0L else c.getLong(3),
+                            size = size,
                             modified = if (c.isNull(4)) 0L else c.getLong(4),
+                            parentId = parentDocId,
                         )
-                    } else {
-                        others += name
+                        files += file
+                        if (Names.extensionOf(name) in known) {
+                            roms += LinkedRom(file.uri, Names.gameFileName(name, parentName), size, file.modified, parentDocId)
+                        } else if (!BiosFiles.isSupport(name, size)) {
+                            others += name
+                        }
                     }
                 }
             }
@@ -115,7 +125,7 @@ class LinkedFolder(private val context: Context) {
         // Si el permiso ya no vale, la consulta falla o no devuelve nada: se avisa en la pantalla.
         val granted = context.contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission }
         if (!granted) return ScanResult(emptyList(), emptyList(), false)
-        walk(rootId, 0)
-        return ScanResult(roms, others, readable)
+        walk(rootId, 0, null)
+        return ScanResult(roms, others, readable, files)
     }
 }

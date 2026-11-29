@@ -69,7 +69,7 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
                 snapshot = result
                 val message = when {
                     !result.folderReadable -> "No se pudo leer la carpeta elegida"
-                    result.foundInFolder == 0 -> "Carpeta elegida, pero no hay juegos .gb, .gbc ni .gba dentro"
+                    result.foundInFolder == 0 -> "Carpeta elegida, pero no hay juegos de ninguna consola dentro"
                     else -> "Carpeta enlazada: ${result.foundInFolder} juegos reconocidos"
                 }
                 snackbar.showSnackbar(message, duration = SnackbarDuration.Long)

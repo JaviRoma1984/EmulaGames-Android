@@ -33,6 +33,11 @@ class Settings(context: Context) {
         get() = p.getBoolean("silencio", false)
         set(v) = p.edit().putBoolean("silencio", v).apply()
 
+    /** Recreativas (MAME): los 6 botones (true) o solo 3, más grandes (false). */
+    var arcadeSix: Boolean
+        get() = p.getBoolean("recreativa_6_botones", true)
+        set(v) = p.edit().putBoolean("recreativa_6_botones", v).apply()
+
     var filter: ScreenFilter
         get() = ScreenFilter.fromId(p.getString("filtro", null))
         set(v) = p.edit().putString("filtro", v.id).apply()
