@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import com.emulajuegos.app.data.ConsoleDef
 import com.emulajuegos.app.data.Consoles
 import com.emulajuegos.app.data.Game
+import com.emulajuegos.app.data.GameLibrary
 import com.emulajuegos.app.data.GameSaves
 import com.emulajuegos.app.data.MameCatalog
 import com.emulajuegos.app.data.MameSupport
@@ -181,6 +182,13 @@ class EmulatorSession(
         if (console.id == Consoles.GB.id) {
             list.removeAll { it.key == "mgba_gb_colors" }
             list += Variable("mgba_gb_colors", palette)
+        }
+        if (console.id == Consoles.PSP.id && GameLibrary.hasFailed(activity, game.id)) {
+            // Un juego que ya tumbó la app: «modo seguro», con la CPU interpretada (sin JIT) y sin memoria rápida.
+            // Va más lento, pero evita lo que más suele fallar.
+            list.removeAll { it.key == "ppsspp_cpu_core" || it.key == "ppsspp_fast_memory" }
+            list += Variable("ppsspp_cpu_core", "Interpreter")
+            list += Variable("ppsspp_fast_memory", "disabled")
         }
         return list.toTypedArray()
     }

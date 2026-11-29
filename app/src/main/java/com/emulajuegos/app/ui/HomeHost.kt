@@ -184,12 +184,24 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
             title = { Text("La app se cerró al abrir un juego") },
             text = {
                 Text(
-                    "«${game.title}» hizo que el emulador de ${game.console} se cayera y arrastró a la app. Si te pasa " +
-                        "siempre con ese juego, es que este emulador no se lleva bien con él (o el archivo está dañado): " +
-                        "prueba con otro.",
+                    "«${game.title}» hizo que el emulador de ${game.console} se cayera y arrastró a la app. Desde ahora " +
+                        "se abrirá en modo seguro (más lento, pero sin lo que más suele fallar). Si aun así se cierra, " +
+                        "es que este emulador no se lleva bien con él (o el archivo está dañado).",
                 )
             },
-            confirmButton = { TextButton(onClick = { crashed = null }) { Text("Entendido") } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = game.id
+                        crashed = null
+                        scope.launch {
+                            val retry = withContext(Dispatchers.IO) { library.find(id) }
+                            if (retry != null) onPlay(retry)
+                        }
+                    },
+                ) { Text("Reintentar ahora") }
+            },
+            dismissButton = { TextButton(onClick = { crashed = null }) { Text("Entendido") } },
         )
     }
 }

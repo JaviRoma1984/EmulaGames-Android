@@ -102,6 +102,11 @@ class GameLibrary(private val context: Context) {
 
         private const val PLAYING_KEY = "jugando"
         private const val PLAYING_TIME_KEY = "jugando_hora"
+        private const val FAILED_PREFIX = "fallo_"
+
+        /** ¿Este juego ya tumbó la app una vez? Si es así se abre en «modo seguro» (PSP: CPU interpretada). */
+        fun hasFailed(context: Context, gameId: String): Boolean =
+            context.getSharedPreferences("biblioteca", Context.MODE_PRIVATE).getBoolean(FAILED_PREFIX + gameId, false)
 
         /** El juego se cerró con normalidad (o no llegó a abrirse): se borra la anotación de «abriendo un juego». */
         fun clearPlaying(context: Context) {
@@ -454,7 +459,7 @@ class GameLibrary(private val context: Context) {
     }
 
     /** Un juego con el que se cayó la app: su consola y su nombre, para decirlo. */
-    class CrashedGame(val console: String, val title: String)
+    class CrashedGame(val id: String, val console: String, val title: String)
 
     /**
      * Si la última vez la app se cerró por una caída (Android la registra como caída nativa o de Java) mientras había un
@@ -473,8 +478,9 @@ class GameLibrary(private val context: Context) {
             }
         }.getOrDefault(false)
         if (!crashed) return null
+        prefs.edit().putBoolean(FAILED_PREFIX + id, true).apply() // desde ahora, en modo seguro
         val console = Consoles.byId(id.substringBefore('/'))?.name ?: return null
-        return CrashedGame(console, Names.titleFromFileName(id.substringAfter('/')))
+        return CrashedGame(id, console, Names.titleFromFileName(id.substringAfter('/')))
     }
 
     /** Marca o desmarca un juego como favorito. Devuelve si ha quedado como favorito. */
