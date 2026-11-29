@@ -131,6 +131,7 @@ class GameActivity : ComponentActivity() {
                 }
             }
             library.markPlayed(game)
+            library.markPlaying(game.id) // si el núcleo se cae al arrancar, la próxima vez se avisa de este juego
             val s = EmulatorSession(this@GameActivity, game, romFile)
             session = s
             // Si la pantalla ya estaba en primer plano mientras se preparaba el juego, se arranca ya.
@@ -157,6 +158,7 @@ class GameActivity : ComponentActivity() {
 
     override fun onDestroy() {
         session?.release()
+        GameLibrary.clearPlaying(applicationContext) // cierre normal: no hubo caída
         super.onDestroy()
     }
 }

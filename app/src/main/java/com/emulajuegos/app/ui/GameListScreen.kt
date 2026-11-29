@@ -38,6 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -102,6 +103,8 @@ fun GameListScreen(
     onOpenFolder: () -> Unit,
     onToggleFavorite: (Game) -> Unit,
     onDelete: (Game) -> Unit,
+    /** Aún no ha acabado la primera lectura de la carpeta: se dice «Buscando juegos…» en vez de «no hay juegos». */
+    scanning: Boolean = false,
 ) {
     var toDelete by remember { mutableStateOf<Game?>(null) }
     // Juego que no se puede abrir (le falta una BIOS...): al tocarlo se explica por qué en vez de intentar abrirlo.
@@ -145,7 +148,7 @@ fun GameListScreen(
         ) {
             TopRow(console, games.size, onBack, onOpenFolder)
             if (games.isEmpty()) {
-                EmptyState(console, folderLinked)
+                EmptyState(console, folderLinked, scanning)
             } else {
                 LazyColumn(
                     state = listState,
@@ -263,7 +266,31 @@ private fun SectionLabel(text: String, star: Boolean = false) {
 }
 
 @Composable
-private fun EmptyState(console: ConsoleDef, folderLinked: Boolean) {
+private fun EmptyState(console: ConsoleDef, folderLinked: Boolean, scanning: Boolean) {
+    if (scanning) {
+        // Tras abrir la app (o volver de un cierre) la carpeta se lee de nuevo; con muchos archivos grandes tarda.
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 36.dp)
+                .padding(bottom = 80.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CircularProgressIndicator(color = console.colorStart, modifier = Modifier.size(48.dp))
+            Spacer(Modifier.size(16.dp))
+            Text(
+                "Buscando juegos de ${console.name}…",
+                fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Pal.Text, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.size(8.dp))
+            Text(
+                "Con muchos archivos grandes puede tardar un poco.",
+                fontSize = 14.sp, color = Pal.TextDim, textAlign = TextAlign.Center,
+            )
+        }
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()

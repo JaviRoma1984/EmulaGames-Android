@@ -50,6 +50,8 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var snapshot by remember { mutableStateOf<LibrarySnapshot>(library.last) }
+    // Hasta que acaba la primera lectura de la carpeta en este arranque, las listas dicen «Buscando juegos…».
+    var scanned by remember { mutableStateOf(library.last !== LibrarySnapshot.Empty) }
     var folderHelp by remember { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -59,7 +61,12 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     LaunchedEffect(refresh) {
         snapshot = withContext(Dispatchers.IO) { library.scan() }
+        scanned = true
     }
+
+    // Si la última vez el núcleo se cayó al abrir un juego y arrastró a la app, se dice cuál fue.
+    var crashed by remember { mutableStateOf<GameLibrary.CrashedGame?>(null) }
+    LaunchedEffect(Unit) { crashed = withContext(Dispatchers.IO) { library.takeCrashedGame() } }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -130,6 +137,7 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
             GameListScreen(
                 console = c,
                 games = snapshot.of(c),
+                scanning = !scanned,
                 folderLinked = library.folder.isLinked,
                 snackbar = snackbar,
                 onBack = { selectedId = null },
@@ -166,6 +174,22 @@ fun HomeHost(library: GameLibrary, onPlay: (Game) -> Unit) {
                 )
             },
             confirmButton = { TextButton(onClick = { folderHelp = null }) { Text("Entendido") } },
+        )
+    }
+
+    crashed?.let { game ->
+        AlertDialog(
+            onDismissRequest = { crashed = null },
+            containerColor = Pal.SurfaceHigh,
+            title = { Text("La app se cerró al abrir un juego") },
+            text = {
+                Text(
+                    "«${game.title}» hizo que el emulador de ${game.console} se cayera y arrastró a la app. Si te pasa " +
+                        "siempre con ese juego, es que este emulador no se lleva bien con él (o el archivo está dañado): " +
+                        "prueba con otro.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { crashed = null }) { Text("Entendido") } },
         )
     }
 }

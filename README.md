@@ -205,3 +205,5 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F26 | PlayStation sin cruceta: una sola palanca grande en el medio (a la altura de los botones), que también hace de cruceta (8 direcciones con histéresis) y lleva zona muerta, recorrido corto (máximo con el dedo al 85 % del radio) y un toque suave al engranar | 🟡 (instalado en tu móvil; sin verlo yo en pantalla) |
 | F27 | Mando físico Bluetooth/USB en todas las consolas: botones cruzados por posición (abajo = B), cruceta, L1/R1, L2/R2, Start/Select y las dos palancas, sumados a los de la pantalla | 🟡 (hecho y con pruebas automáticas; sin probar con un mando de verdad) |
 | F28 | Pantalla principal: «Elige tu consola» (antes decía «Elige tu Game Boy») | 🟡 (instalado) |
+| F29 | Listas de juegos: «Buscando juegos…» con una ruedita mientras se lee la carpeta (antes decían «Aún no hay juegos» hasta acabar, p. ej. tras volver de una caída) | 🟡 (hecho; sin verlo en pantalla) |
+| F30 | Si el emulador se cae al abrir un juego y la app se cierra, al volver sale un aviso con el nombre del juego | 🟡 (hecho; probado solo con pruebas automáticas de lo demás, el aviso sin ver) |

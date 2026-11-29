@@ -1,7 +1,10 @@
 package com.emulajuegos.app.data
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
@@ -96,6 +99,15 @@ class GameLibrary(private val context: Context) {
 
     companion object {
         private const val DEMO_PREFIX = "Demo EmulaGames"
+
+        private const val PLAYING_KEY = "jugando"
+        private const val PLAYING_TIME_KEY = "jugando_hora"
+
+        /** El juego se cerró con normalidad (o no llegó a abrirse): se borra la anotación de «abriendo un juego». */
+        fun clearPlaying(context: Context) {
+            context.getSharedPreferences("biblioteca", Context.MODE_PRIVATE)
+                .edit().remove(PLAYING_KEY).remove(PLAYING_TIME_KEY).apply()
+        }
 
         /** Nombres que tenian las demos antes de llamarse EmulaGames la app (antes fue EmulaNintendo y EmulaJuegos). */
         private val LEGACY_DEMO_PREFIXES = listOf("Demo EmulaJuegos", "Demo EmulaNintendo")
@@ -421,6 +433,38 @@ class GameLibrary(private val context: Context) {
 
     fun markPlayed(game: Game) {
         prefs.edit().putLong(playedKey(game.id), System.currentTimeMillis()).apply()
+    }
+
+    /**
+     * Anota que se va a abrir un juego: si la app se cae mientras tanto (el núcleo falla), al volver se dice cuál fue.
+     * Va con commit (síncrono) porque la caída llega a los pocos segundos.
+     */
+    fun markPlaying(gameId: String) {
+        prefs.edit().putString(PLAYING_KEY, gameId).putLong(PLAYING_TIME_KEY, System.currentTimeMillis()).commit()
+    }
+
+    /** Un juego con el que se cayó la app: su consola y su nombre, para decirlo. */
+    class CrashedGame(val console: String, val title: String)
+
+    /**
+     * Si la última vez la app se cerró por una caída (Android la registra como caída nativa o de Java) mientras había un
+     * juego abierto, devuelve cuál y borra la anotación. Con Android anterior a 11 no se puede saber: devuelve null.
+     */
+    fun takeCrashedGame(): CrashedGame? {
+        val id = prefs.getString(PLAYING_KEY, null) ?: return null
+        val since = prefs.getLong(PLAYING_TIME_KEY, 0L)
+        clearPlaying(context)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = context.getSystemService(ActivityManager::class.java) ?: return null
+        val crashed = runCatching {
+            manager.getHistoricalProcessExitReasons(context.packageName, 0, 5).any {
+                (it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE || it.reason == ApplicationExitInfo.REASON_CRASH) &&
+                    it.timestamp >= since
+            }
+        }.getOrDefault(false)
+        if (!crashed) return null
+        val console = Consoles.byId(id.substringBefore('/'))?.name ?: return null
+        return CrashedGame(console, Names.titleFromFileName(id.substringAfter('/')))
     }
 
     /** Marca o desmarca un juego como favorito. Devuelve si ha quedado como favorito. */
