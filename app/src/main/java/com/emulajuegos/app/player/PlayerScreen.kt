@@ -63,15 +63,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -513,12 +519,18 @@ private fun TopBar(
 private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier, slim: Boolean = false) {
     val console = session.console
     val tint = console.colorStart
-    val bodyShape = RoundedCornerShape(26.dp)
+    val bodyRadius = 26.dp
+    val bodyShape = RoundedCornerShape(bodyRadius)
     val bodyTop = lerp(Color(0xFF3C4160), tint, 0.16f)
     val bodyBottom = lerp(Color(0xFF191C2B), tint, 0.08f)
-    val bezelShape = RoundedCornerShape(12.dp)
     // Marco fino (horizontal): sin piloto ni rótulo y con márgenes pequeños, para dejar más sitio a la pantalla.
     val edge = if (slim) 4.dp else 6.dp
+    val bezelPad = 4.dp
+    // Esquinas concéntricas: cada capa por dentro tiene el radio de la de fuera menos lo que se mete. Así la imagen, que
+    // es un rectángulo, no pisa las curvas del marco (antes: bisel de 12 dp y pantalla cuadrada a 8 dp del borde).
+    val bezelRadius = bodyRadius - edge
+    val screenRadius = bezelRadius - bezelPad
+    val bezelShape = RoundedCornerShape(bezelRadius)
 
     Box(
         modifier
@@ -568,7 +580,7 @@ private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier,
                     .clip(bezelShape)
                     .background(Brush.verticalGradient(listOf(Color(0xFF05060A), Color(0xFF10121C))))
                     .border(1.dp, Color(0x22FFFFFF), bezelShape)
-                    .padding(4.dp),
+                    .padding(bezelPad),
             ) {
                 Box(
                     Modifier
@@ -595,6 +607,7 @@ private fun ScreenFrame(session: EmulatorSession, modifier: Modifier = Modifier,
                         }
                     }
                     GlassOverlay()
+                    ScreenCornerMask(screenRadius, bezelPad)
                 }
             }
 
@@ -628,6 +641,30 @@ private fun PowerLed(on: Boolean, modifier: Modifier = Modifier) {
         if (on) drawCircle(Color(0x66FF4D5E), radius = r * 1.9f)
         drawCircle(if (on) Color(0xFFFF4D5E) else Color(0xFF4A2B33), radius = r * 0.8f)
         drawCircle(Color(0x66FFFFFF), radius = r * 0.25f, center = center - Offset(r * 0.25f, r * 0.25f))
+    }
+}
+
+/**
+ * Redondea las esquinas de la pantalla con el color del bisel. La imagen del juego va en una SurfaceView, que no se puede
+ * recortar con esquinas redondeadas, así que se tapan por encima las cuatro esquinas (el cuadrado menos el cuarto de círculo)
+ * con el mismo degradado del bisel. [radius] es el del hueco del bisel; [pad] lo que se mete la pantalla en él.
+ */
+@Composable
+private fun ScreenCornerMask(radius: Dp, pad: Dp) {
+    Canvas(Modifier.fillMaxSize()) {
+        val r = radius.toPx()
+        val p = pad.toPx()
+        val whole = Rect(Offset.Zero, size)
+        val outside = Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(whole)
+            addRoundRect(RoundRect(whole, CornerRadius(r)))
+        }
+        // el degradado del bisel (de arriba abajo) ocupa la pantalla más el relleno de cada lado
+        drawPath(
+            outside,
+            Brush.verticalGradient(listOf(Color(0xFF05060A), Color(0xFF10121C)), startY = -p, endY = size.height + p),
+        )
     }
 }
 
