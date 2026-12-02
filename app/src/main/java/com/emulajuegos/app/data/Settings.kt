@@ -38,6 +38,17 @@ class Settings(context: Context) {
         get() = p.getBoolean("recreativa_6_botones", true)
         set(v) = p.edit().putBoolean("recreativa_6_botones", v).apply()
 
+    /** Joy-Con: cada uno en horizontal, con la palanca a la izquierda (true), o los dos en vertical como un mando. */
+    var joyConSideways: Boolean
+        get() = p.getBoolean("joycon_horizontal", true)
+        set(v) = p.edit().putBoolean("joycon_horizontal", v).apply()
+
+    /** Botones del mando físico cambiados a gusto del jugador, por consola (ver `ButtonMap`). */
+    fun buttonMap(console: ConsoleDef): String? = p.getString("botones_${console.id}", null)
+
+    fun setButtonMap(console: ConsoleDef, value: String) =
+        p.edit().putString("botones_${console.id}", value).apply()
+
     var filter: ScreenFilter
         get() = ScreenFilter.fromId(p.getString("filtro", null))
         set(v) = p.edit().putString("filtro", v.id).apply()

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color as AndroidColor
+import android.hardware.input.InputManager
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -146,12 +147,25 @@ class GameActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
         session?.onGamepadMotion(event) == true || super.dispatchGenericMotionEvent(event)
 
+    // Si un mando se apaga o se desconecta a mitad de partida, hay que soltar lo que tuviera pulsado.
+    private val padWatcher = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) {
+            session?.onGamepadAdded()
+        }
+        override fun onInputDeviceChanged(deviceId: Int) = Unit
+        override fun onInputDeviceRemoved(deviceId: Int) {
+            session?.onGamepadRemoved(deviceId)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         session?.onActivityResume()
+        getSystemService(InputManager::class.java).registerInputDeviceListener(padWatcher, null)
     }
 
     override fun onPause() {
+        getSystemService(InputManager::class.java).unregisterInputDeviceListener(padWatcher)
         session?.onActivityPause()
         super.onPause()
     }

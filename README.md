@@ -51,6 +51,11 @@ EmulaNintendo y, desde el 29-11-2026, EmulaGames.)
    de la derecha se cruzan por posición, como el RetroPad (el de abajo es B, la ✕ de PlayStation; el de la derecha, A; el de la
    izquierda, Y; el de arriba, X), y se usan la cruceta, L1/R1, L2/R2, Start/Select y las dos palancas (en las consolas sin
    palanca, la izquierda hace de cruceta).
+   Los **Joy-Con** de la Switch se usan en horizontal, cada uno con la palanca a la izquierda y SL y SR arriba (en el menú ⋮
+   del juego se pueden poner los dos en vertical, como un solo mando). **Para elegir qué hace cada botón del mando:** menú ⋮
+   del juego → «Configurar botones del mando», se toca un botón del juego y se pulsa en el mando el que se quiera para él (se
+   intercambian, así ninguno se queda sin sitio). Se guarda para todos los juegos de esa consola; la cruceta y las palancas no
+   se cambian.
    La **PlayStation 2** se quitó el 29-11-2026 (no tienes juegos suyos): sus discos (`.iso` con «BOOT2», `.chd`
    de DVD...) solo se reconocen para no confundirlos con los de PSP o PS1, y no salen en ninguna lista.
    Si copias juegos nuevos a la carpeta, aparecen solos al volver a la app.
@@ -203,7 +208,7 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F24 | Cambio de nombre a **EmulaGames**: icono del móvil, pantalla principal, rótulo del marco de la Game Boy, app de la tele («EmulaGames TV»), demos, README, carpeta del PC y repositorio de GitHub | ✅ |
 | F25 | Mando de PlayStation sin la palanca derecha y con los botones △ ○ ✕ □ más grandes (ocupan ~84 % del ancho de su mitad, antes ~69 %) y en el medio de la altura | 🟡 (instalado en tu móvil; lo estás probando tú, sin que yo lo haya visto en pantalla) |
 | F26 | PlayStation sin cruceta: una sola palanca grande en el medio (a la altura de los botones), que también hace de cruceta (8 direcciones con histéresis) y lleva zona muerta, recorrido corto (máximo con el dedo al 85 % del radio) y un toque suave al engranar | 🟡 (instalado en tu móvil; sin verlo yo en pantalla) |
-| F27 | Mando físico Bluetooth/USB en todas las consolas: botones cruzados por posición (abajo = B), cruceta, L1/R1, L2/R2, Start/Select y las dos palancas, sumados a los de la pantalla | 🟡 (hecho y con pruebas automáticas; sin probar con un mando de verdad) |
+| F27 | Mando físico Bluetooth/USB en todas las consolas: botones cruzados por posición (abajo = B), cruceta, L1/R1, L2/R2, Start/Select y las dos palancas, sumados a los de la pantalla | 🟡 (hecho; lo has usado con tus Joy-Con en la tablet, ver F38; falta tu visto bueno a esta fila) |
 | F28 | Pantalla principal: «Elige tu consola» (antes decía «Elige tu Game Boy») | 🟡 (instalado) |
 | F29 | Listas de juegos: «Buscando juegos…» con una ruedita mientras se lee la carpeta (antes decían «Aún no hay juegos» hasta acabar, p. ej. tras volver de una caída) | 🟡 (hecho; sin verlo en pantalla) |
 | F30 | Si el emulador se cae al abrir un juego y la app se cierra, al volver sale un aviso con el nombre del juego | 🟡 (hecho; probado solo con pruebas automáticas de lo demás, el aviso sin ver) |
@@ -214,3 +219,5 @@ probado yo en el móvil); ⬜ = sin empezar.
 | F35 | Modo seguro de la PSP: un juego que tumbó la app se abre después con la CPU interpretada y sin memoria rápida (más lento, pero sin lo que más suele fallar), y el aviso de caída ofrece «Reintentar ahora» | 🟡 (hecho; probando con Atari classics y Sega Rally Revo, que se caen) |
 | F36 | Logo nuevo, un invasor de píxeles (Space Invaders) verde sobre fondo casi negro, con la rejilla entre píxeles: arriba a la izquierda de la app y como icono del escritorio (también en versión de una sola tinta para los iconos con tema de Android 13 o superior) | 🟡 (hecho; instalado, sin verlo en tu escritorio) |
 | F37 | Marco de la pantalla de juego: las esquinas de la imagen ya no pisan las curvas del marco ni del bisel; las capas son concéntricas (marco 26 dp, bisel y pantalla con el radio de la de fuera menos lo que se meten) y las esquinas de la imagen se redondean; vale para todas las consolas (Game Boy, Color, Advance, PSP, PlayStation y MAME) | 🟡 (hecho; lo vi en tu móvil con Game Boy, Advance y PSP; PlayStation, Color y MAME usan el mismo marco) |
+| F38 | Joy-Con de la Switch, cada uno **en horizontal** con la palanca a la izquierda y SL y SR arriba: la palanca hace de cruceta, los cuatro botones valen por el sitio que ocupan, SL y SR son L y R, − o + es Start y la captura o la casita, Select; en el menú ⋮ del juego se puede pasar a los dos en vertical como un solo mando. Un mando que se apaga suelta lo que tenía pulsado | ✅ |
+| F39 | «Configurar botones del mando» en el menú ⋮ del juego: se toca un botón del juego y se pulsa en el mando físico el que se quiera para él (se intercambian, así no se pierde ninguno); al pulsar un botón del mando se ilumina lo que hace; se guarda por consola y se puede dejar como venía | ✅ |

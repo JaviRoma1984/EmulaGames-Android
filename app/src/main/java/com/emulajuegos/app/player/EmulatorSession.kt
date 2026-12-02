@@ -3,6 +3,7 @@ package com.emulajuegos.app.player
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.PixelCopy
@@ -84,6 +85,24 @@ class EmulatorSession(
     /** Recreativas: se ven los 6 botones (true) o solo 3 grandes (false). */
     var arcadeSix by mutableStateOf(settings.arcadeSix)
         private set
+    /** Joy-Con: cada uno en horizontal (true) o los dos en vertical como un solo mando (false). */
+    var joyConSideways by mutableStateOf(settings.joyConSideways)
+        private set
+    /** Qué hace cada botón del mando físico en los juegos de esta consola (ver [ButtonMap]). */
+    var buttonMap by mutableStateOf(ButtonMap.decode(settings.buttonMap(console)))
+        private set
+    /** El panel «Botones del mando» está abierto: el mando no mueve el juego. */
+    var configuringButtons by mutableStateOf(false)
+        private set
+    /** El botón del juego al que se le está eligiendo botón del mando; null si no se espera ninguno. */
+    var capturing by mutableStateOf<PadButton?>(null)
+        private set
+    /** Lo que se tiene pulsado en el mando con el panel abierto (se ilumina su fila). */
+    var heldWhileConfiguring by mutableStateOf(emptySet<PadButton>())
+        private set
+    /** Cambia cada vez que se conecta o desconecta un mando, para que el panel se entere. */
+    var padsRevision by mutableStateOf(0)
+        private set
     var fast by mutableStateOf(false)
         private set
     var palette by mutableStateOf(settings.palette(console))
@@ -104,12 +123,11 @@ class EmulatorSession(
     /** Lo que se le ha mandado ya al juego: la suma de todo lo de abajo. */
     private var pressed: Set<PadButton> = emptySet()
     private var touchPressed: Set<PadButton> = emptySet() // botones del mando de la pantalla
-    private var padKeys: Set<PadButton> = emptySet() // botones de un mando físico (teclas)
-    private var padAxes: Set<PadButton> = emptySet() // su cruceta (HAT) y gatillos (ejes)
+    private val pads = PhysicalPads() // lo pulsado en los mandos físicos, aparato por aparato
     private var padStickDirs: Set<PadButton> = emptySet() // su palanca izquierda como cruceta, en consolas sin palanca
     private var stickX = 0f // palanca del mando de la pantalla
     private var stickY = 0f
-    private var padLeft = Offset.Zero // palancas del mando físico
+    private var padLeft = Offset.Zero // palancas de los mandos físicos
     private var padRight = Offset.Zero
     private var sentLeft = Offset.Zero // lo último que se mandó al juego
     private var sentRight = Offset.Zero
@@ -221,8 +239,7 @@ class EmulatorSession(
         activityResumed = true
         pressed = emptySet() // LibretroDroid recrea su estado de entrada al reanudar
         touchPressed = emptySet()
-        padKeys = emptySet()
-        padAxes = emptySet()
+        pads.clear()
         padStickDirs = emptySet()
         stickX = 0f
         stickY = 0f
@@ -298,7 +315,9 @@ class EmulatorSession(
 
     /** Suma el mando de la pantalla y el de un mando físico y manda al juego solo lo que cambia. */
     private fun applyPressed() {
-        val buttons = touchPressed + padKeys + padAxes + padStickDirs
+        // Los botones del mando físico pasan por lo que haya elegido el jugador; con el panel abierto no llegan al juego.
+        val onPad = if (configuringButtons) emptySet() else buttonMap.apply(pads.keyButtons() + pads.axisButtons())
+        val buttons = touchPressed + onPad + padStickDirs
         if (buttons == pressed) return
         val old = pressed
         for (b in old - buttons) retroView.sendKeyEvent(KeyEvent.ACTION_UP, b.keyCode)
@@ -350,11 +369,15 @@ class EmulatorSession(
     /** Una tecla de un mando físico. Devuelve true si la usa el juego (para que el sistema no la tome como «Atrás»...). */
     fun onGamepadKey(event: KeyEvent): Boolean {
         if (!GamepadInput.isGamepad(event)) return false
-        val button = GamepadInput.buttonFor(event.keyCode) ?: return false
+        val device = event.device
+        val button = GamepadInput.buttonFor(
+            event.keyCode, event.scanCode, device?.vendorId ?: 0, device?.productId ?: 0, joyConSideways,
+        ) ?: return configuringButtons // con el panel de botones abierto, el mando no hace nada más
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> padKeys = padKeys + button
-            KeyEvent.ACTION_UP -> padKeys = padKeys - button
+            KeyEvent.ACTION_DOWN -> pads.key(event.deviceId, button, down = true)
+            KeyEvent.ACTION_UP -> pads.key(event.deviceId, button, down = false)
         }
+        if (configuringButtons) readConfigPresses()
         applyPressed()
         return true
     }
@@ -362,21 +385,109 @@ class EmulatorSession(
     /** Los ejes de un mando físico: cruceta (HAT), gatillos y las dos palancas. */
     fun onGamepadMotion(event: MotionEvent): Boolean {
         if (!GamepadInput.isGamepad(event) || event.action != MotionEvent.ACTION_MOVE) return false
-        val s = GamepadInput.read(event)
-        padAxes = s.buttons
-        if (console.analog) {
-            padLeft = StickMath.analog(s.left)
-            padRight = StickMath.analog(s.right)
+        val joyCon = event.device?.let { GamepadInput.joyCon(it.vendorId, it.productId) }
+        val state = GamepadInput.read(event)
+        pads.move(event.deviceId, if (joyCon != null && joyConSideways) GamepadInput.sideways(state, joyCon) else state)
+        if (configuringButtons) readConfigPresses()
+        applyPads()
+        return true
+    }
+
+    /** ¿Hay algún Joy-Con conectado? Entonces el menú ofrece cómo se sujetan. */
+    fun joyConConnected(): Boolean = InputDevice.getDeviceIds().any { id ->
+        InputDevice.getDevice(id)?.let { GamepadInput.joyCon(it.vendorId, it.productId) } != null
+    }
+
+    fun applyJoyConSideways(value: Boolean) {
+        joyConSideways = value
+        settings.joyConSideways = value
+        pads.clear() // lo que estuviera pulsado se traducía de la otra manera
+        applyPads()
+    }
+
+    /** Se ha conectado un mando. */
+    fun onGamepadAdded() {
+        padsRevision++
+    }
+
+    /** Un mando se ha apagado o desconectado: se suelta lo que tuviera pulsado. */
+    fun onGamepadRemoved(deviceId: Int) {
+        pads.remove(deviceId)
+        if (configuringButtons) readConfigPresses()
+        applyPads()
+        padsRevision++
+    }
+
+    /** Manda al juego lo que suman los mandos físicos: botones y palancas. */
+    private fun applyPads() {
+        if (configuringButtons) {
+            padLeft = Offset.Zero
+            padRight = Offset.Zero
             padStickDirs = emptySet()
+        } else if (console.analog) {
+            padLeft = StickMath.analog(pads.left())
+            padRight = StickMath.analog(pads.right())
+            // Un Joy-Con en horizontal no tiene cruceta: su palanca la hace además, como la de la pantalla.
+            padStickDirs = StickMath.directions(pads.dpadStick(), padStickDirs)
         } else {
             // Game Boy, Advance y recreativas no tienen palanca: la izquierda del mando hace de cruceta.
             padLeft = Offset.Zero
             padRight = Offset.Zero
-            padStickDirs = StickMath.directions(s.left, padStickDirs)
+            padStickDirs = StickMath.directions(pads.left(), padStickDirs)
         }
         applyPressed()
         applySticks()
-        return true
+    }
+
+    // ---------------------------------------------------------------- botones del mando a gusto del jugador
+
+    fun openButtonConfig() = setConfiguring(true)
+
+    fun closeButtonConfig() = setConfiguring(false)
+
+    private fun setConfiguring(value: Boolean) {
+        configuringButtons = value
+        capturing = null
+        heldWhileConfiguring = emptySet()
+        pads.clear() // nada de lo que hubiera pulsado pasa de un lado al otro
+        applyPads()
+    }
+
+    /** Espera el siguiente botón del mando para el botón [target] del juego; tocarlo otra vez (o null) lo deja. */
+    fun capture(target: PadButton?) {
+        capturing = if (capturing == target) null else target
+    }
+
+    /** Los botones vuelven a hacer lo que hacían de fábrica. */
+    fun resetButtons() {
+        capturing = null
+        saveButtonMap(ButtonMap())
+    }
+
+    private fun saveButtonMap(map: ButtonMap) {
+        buttonMap = map
+        settings.setButtonMap(console, map.encode())
+    }
+
+    /** Con el panel abierto: si se estaba esperando un botón, el que se acaba de pulsar en el mando se queda con él. */
+    private fun readConfigPresses() {
+        val held = pads.keyButtons() + pads.axisButtons()
+        val fresh = held - heldWhileConfiguring
+        heldWhileConfiguring = held
+        val target = capturing ?: return
+        val source = fresh.firstOrNull { it in ButtonMap.REMAPPABLE } ?: return
+        saveButtonMap(buttonMap.assign(target, source))
+        capturing = null
+    }
+
+    /** Qué mando físico hay conectado, para llamar a sus botones por su nombre. */
+    fun padKind(): PadKind = when {
+        joyConConnected() -> if (joyConSideways) PadKind.JOYCON_SIDEWAYS else PadKind.JOYCON_UPRIGHT
+        InputDevice.getDeviceIds().any { id ->
+            val device = InputDevice.getDevice(id)
+            device != null && !device.isVirtual && (device.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+        } -> PadKind.GAMEPAD
+        else -> PadKind.NONE
     }
 
     // ---------------------------------------------------------------- guardado

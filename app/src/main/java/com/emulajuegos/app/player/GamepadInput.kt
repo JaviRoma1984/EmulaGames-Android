@@ -15,8 +15,14 @@ import kotlin.math.max
  */
 object GamepadInput {
 
-    /** Lo que dice un movimiento del mando: cruceta y gatillos como botones, y las dos palancas (de -1 a 1, Y hacia abajo). */
-    class State(val buttons: Set<PadButton>, val left: Offset, val right: Offset)
+    /**
+     * Lo que dice un movimiento del mando: cruceta y gatillos como botones, y las dos palancas (de -1 a 1, Y hacia abajo).
+     * [stickAsDpad]: la palanca izquierda hace además de cruceta (un Joy-Con en horizontal no tiene otra).
+     */
+    class State(val buttons: Set<PadButton>, val left: Offset, val right: Offset, val stickAsDpad: Boolean = false)
+
+    /** Los dos Joy-Con de la Switch, que Android ve como dos mandos distintos. */
+    enum class JoyCon { LEFT, RIGHT }
 
     /** ¿Viene la tecla de un mando (y no del teclado ni de la pantalla)? */
     fun isGamepad(event: KeyEvent): Boolean =
@@ -43,6 +49,86 @@ object GamepadInput {
         KeyEvent.KEYCODE_DPAD_LEFT -> PadButton.LEFT
         KeyEvent.KEYCODE_DPAD_RIGHT -> PadButton.RIGHT
         else -> null
+    }
+
+    private const val NINTENDO = 0x057e
+    private const val JOYCON_LEFT = 0x2006
+    private const val JOYCON_RIGHT = 0x2007
+
+    /** Cuál de los dos Joy-Con es el aparato; null si no es un Joy-Con. */
+    fun joyCon(vendorId: Int, productId: Int): JoyCon? = when {
+        vendorId != NINTENDO -> null
+        productId == JOYCON_LEFT -> JoyCon.LEFT
+        productId == JOYCON_RIGHT -> JoyCon.RIGHT
+        else -> null
+    }
+
+    /**
+     * Como el anterior, sabiendo además de qué aparato viene la tecla: los Joy-Con necesitan su propia traducción.
+     * Android no trae su distribución de botones (solo la del mando Pro), así que se mira el código que manda el
+     * controlador de Linux (hid-nintendo). [sideways]: cada Joy-Con en horizontal, con la palanca a la izquierda y SL y
+     * SR arriba; si no, los dos en vertical, como las dos mitades de un mando.
+     */
+    fun buttonFor(keyCode: Int, scanCode: Int, vendorId: Int, productId: Int, sideways: Boolean): PadButton? {
+        val joyCon = joyCon(vendorId, productId) ?: return buttonFor(keyCode)
+        return if (sideways) sidewaysButton(joyCon, scanCode) else uprightButton(scanCode) ?: buttonFor(keyCode)
+    }
+
+    /** En vertical solo hay que corregir lo que la distribución genérica de Android hace mal. */
+    private fun uprightButton(scanCode: Int): PadButton? = when (scanCode) {
+        0x133 -> PadButton.X // la X del derecho es la de arriba (Android la cambia por la Y)
+        0x134 -> PadButton.Y // la Y, la de la izquierda
+        0x220 -> PadButton.UP // las flechas del izquierdo (a Android le llegan como tecla desconocida)
+        0x221 -> PadButton.DOWN
+        0x222 -> PadButton.LEFT
+        0x223 -> PadButton.RIGHT
+        else -> null
+    }
+
+    /**
+     * En horizontal cada Joy-Con es un mando pequeño entero: sus cuatro botones de la derecha valen por el sitio que
+     * ocupan así tumbado, SL y SR son L y R, − (o +) es Start y el de captura (o el de la casita) es Select. Los dos
+     * gatillos grandes quedan como L2 y R2.
+     */
+    private fun sidewaysButton(joyCon: JoyCon, scanCode: Int): PadButton? = when (joyCon) {
+        JoyCon.LEFT -> when (scanCode) {
+            0x223 -> PadButton.X // la flecha ▶ queda arriba
+            0x221 -> PadButton.A // la ▼, a la derecha
+            0x222 -> PadButton.B // la ◀, abajo
+            0x220 -> PadButton.Y // la ▲, a la izquierda
+            0x137 -> PadButton.L // SL
+            0x139 -> PadButton.R // SR
+            0x136 -> PadButton.L2 // L
+            0x138 -> PadButton.R2 // ZL
+            0x13a -> PadButton.START // −
+            0x135 -> PadButton.SELECT // captura
+            else -> null
+        }
+        JoyCon.RIGHT -> when (scanCode) {
+            0x134 -> PadButton.X // la Y queda arriba
+            0x133 -> PadButton.A // la X, a la derecha
+            0x131 -> PadButton.B // la A, abajo
+            0x130 -> PadButton.Y // la B, a la izquierda
+            0x136 -> PadButton.L // SL
+            0x138 -> PadButton.R // SR
+            0x137 -> PadButton.L2 // R
+            0x139 -> PadButton.R2 // ZR
+            0x13b -> PadButton.START // +
+            0x13c -> PadButton.SELECT // la casita
+            else -> null
+        }
+    }
+
+    /**
+     * El movimiento de un Joy-Con en horizontal: su palanca está girada un cuarto de vuelta (cada uno hacia un lado),
+     * pasa a ser la palanca izquierda del juego y hace además de cruceta.
+     */
+    fun sideways(state: State, joyCon: JoyCon): State {
+        val stick = when (joyCon) {
+            JoyCon.LEFT -> Offset(state.left.y, -state.left.x)
+            JoyCon.RIGHT -> Offset(-state.right.y, state.right.x)
+        }
+        return State(state.buttons, stick, Offset.Zero, stickAsDpad = true)
     }
 
     /** Los ejes que valen como botones: la cruceta de algunos mandos (HAT) y los gatillos analógicos. */

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -113,7 +114,8 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
 
     // Con cualquier menu o aviso abierto el juego queda en pausa.
-    val overlayOpen = menuOpen || confirmExit || exiting || confirmReset || showDisplay || showTv
+    val overlayOpen = menuOpen || confirmExit || exiting || confirmReset || showDisplay || showTv ||
+        session.configuringButtons
     LaunchedEffect(overlayOpen) { session.applyUserPaused(overlayOpen) }
     LaunchedEffect(message) {
         if (message != null) {
@@ -162,6 +164,20 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
                 text = { Text(if (session.arcadeSix) "Solo 3 botones (más grandes)" else "Usar los 6 botones") },
                 leadingIcon = { Icon(Icons.Rounded.SportsEsports, null) },
                 onClick = { menuOpen = false; session.applyArcadeSix(!session.arcadeSix) },
+                colors = menuColors(),
+            )
+        }
+        DropdownMenuItem(
+            text = { Text("Configurar botones del mando") },
+            leadingIcon = { Icon(Icons.Rounded.Tune, null) },
+            onClick = { menuOpen = false; session.openButtonConfig() },
+            colors = menuColors(),
+        )
+        if (session.joyConConnected()) {
+            DropdownMenuItem(
+                text = { Text(if (session.joyConSideways) "Joy-Con en vertical (los dos juntos)" else "Joy-Con en horizontal") },
+                leadingIcon = { Icon(Icons.Rounded.SportsEsports, null) },
+                onClick = { menuOpen = false; session.applyJoyConSideways(!session.joyConSideways) },
                 colors = menuColors(),
             )
         }
@@ -242,6 +258,8 @@ fun PlayerScreen(session: EmulatorSession, onExit: () -> Unit) {
                 .statusBarsPadding()
                 .padding(top = 64.dp),
         )
+
+        if (session.configuringButtons) ButtonConfigPanel(session)
     }
 
     // ------------------------------------------------------------- avisos
